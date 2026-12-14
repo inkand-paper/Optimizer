@@ -5,6 +5,7 @@ import { PLAN_LIMITS } from "@/lib/plans";
 import { LandingFeatureShowcase } from "@/components/landing-feature-showcase";
 import {
   AnimatedNumber,
+  CoreMotionStage,
   HeroTelemetryConsole,
   Reveal,
   SpotlightCard,
@@ -118,7 +119,8 @@ export default function Home() {
               </div>
             </Reveal>
 
-            <Reveal delayMs={90} className="lg:col-span-5">
+            <Reveal delayMs={90} className="lg:col-span-5 space-y-4">
+              <CoreMotionStage />
               <HeroTelemetryConsole />
             </Reveal>
           </div>

@@ -256,7 +256,7 @@ export function HeroTelemetryConsole() {
           {tab.response}
         </pre>
 
-        <div className="pt-1 flex items-center justify-between gap-3">
+      <div className="pt-1 flex items-center justify-between gap-3">
           <span className="text-[11px] font-mono text-muted-foreground">
             Recent samples
           </span>
@@ -275,5 +275,56 @@ export function HeroTelemetryConsole() {
         </div>
       </div>
     </SpotlightCard>
+  );
+}
+
+export function CoreMotionStage({ className }: { className?: string }) {
+  const videoRef = React.useRef<HTMLVideoElement>(null);
+
+  React.useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      video.pause();
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries[0]?.isIntersecting;
+        if (visible) {
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      },
+      { threshold: 0.15 }
+    );
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      className={cn(
+        "relative overflow-hidden rounded-card border border-border bg-[#0B0D11] shadow-sm",
+        className
+      )}
+    >
+      <video
+        ref={videoRef}
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="metadata"
+        poster="/motion/nexpulse-core-poster.webp"
+        className="w-full aspect-video object-cover block"
+        aria-label="NexPulse 3D edge infrastructure core animation"
+      >
+        <source src="/motion/nexpulse-core.mp4" type="video/mp4" />
+      </video>
+    </div>
   );
 }
