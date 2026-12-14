@@ -39,7 +39,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <AuthSplitLayout headline="Secure credential recovery with cryptographic tokens.">
+    <AuthSplitLayout headline="Account password recovery">
       <div className="space-y-6">
         <div className="space-y-1.5">
           <Link
@@ -50,10 +50,10 @@ export default function ForgotPasswordPage() {
             <span>Back to sign in</span>
           </Link>
           <h1 className="text-xl font-semibold tracking-tight text-foreground">
-            Reset Password
+            Reset password
           </h1>
           <p className="text-[13px] text-muted-foreground">
-            Enter your account email to receive a single-use recovery link.
+            We&apos;ll send a single-use reset link to your email address.
           </p>
         </div>
 

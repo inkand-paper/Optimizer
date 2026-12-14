@@ -30,7 +30,7 @@ export function GlobalErrorBoundary({ error, reset }: {
       </div>
       <h2 className="text-2xl font-bold tracking-tight mb-2 text-foreground">Something went wrong</h2>
       <p className="text-muted-foreground mb-8 max-w-md mx-auto text-[14px]">
-        Our neural safety system captured a frontend crash. The engineering team has been notified via Sentry.
+        An unexpected error occurred while rendering this view. The incident has been reported to Sentry.
       </p>
       
       <div className="flex items-center gap-4">

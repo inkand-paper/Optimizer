@@ -51,15 +51,12 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthSplitLayout headline="High-density monitoring and autonomous pull-request guard.">
+    <AuthSplitLayout headline="Monitor endpoints, purge cache tags, and audit pull requests.">
       <div className="space-y-6">
-        <div className="space-y-1.5">
+        <div>
           <h1 className="text-xl font-semibold tracking-tight text-foreground">
             Create an account
           </h1>
-          <p className="text-[13px] text-muted-foreground">
-            Start global uptime checks and automated code reviews in minutes.
-          </p>
         </div>
 
         {error && (

@@ -42,13 +42,10 @@ export function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-6">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2.5 font-semibold text-sm shrink-0 group">
-          <div className="h-7 w-7 rounded-ui border border-border bg-muted/60 flex items-center justify-center text-foreground group-hover:border-foreground/30 transition-colors shadow-sm">
+          <div className="h-7 w-7 rounded-ui border border-border bg-muted/60 flex items-center justify-center text-foreground group-hover:border-foreground/30 transition-colors">
             <BrandIcon className="h-4 w-4" />
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-foreground tracking-tight font-semibold">NexPulse</span>
-            <span className="text-[10px] font-mono text-muted-foreground px-1 py-0.2 rounded bg-muted/80 border border-border">v2.4</span>
-          </div>
+          <span className="text-foreground tracking-tight font-semibold">NexPulse</span>
         </Link>
 
         {/* Desktop links */}

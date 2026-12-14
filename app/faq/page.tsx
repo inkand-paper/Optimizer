@@ -12,20 +12,20 @@ const faqCategories = [
     label: "Core concepts",
     faqs: [
       {
-        q: "What exactly is NexPulse?",
-        a: "NexPulse is an integrated optimization and monitoring suite. It gives engineering teams a single dashboard to monitor uptime, trigger cache revalidation, run SEO and performance audits, and receive real-time alerts.",
+        q: "What is NexPulse?",
+        a: "NexPulse combines scheduled HTTP uptime monitoring, on-demand edge cache invalidation, incident runbooks, and static code audits in one dashboard.",
       },
       {
-        q: "What is an \"Optimization Pulse\"?",
-        a: "An Optimization Pulse is an on-demand cache revalidation signal. When you install the NexPulse snippet into your website and trigger a Pulse (by tag or path), NexPulse sends a secure signal that clears the specific cached data on your system, instantly serving fresh content without a full redeploy.",
+        q: "How does cache revalidation work?",
+        a: "Send an authenticated POST request to /api/revalidate with a tag or path. NexPulse invalidates that cache entry immediately without requiring a full redeploy.",
       },
       {
-        q: "Do I need to install anything in my website to use NexPulse?",
-        a: "It depends on the feature:\n\n• Monitoring (UP/DOWN checks): No installation needed. NexPulse monitors any public URL.\n\n• Audits & Revalidation Pulses: Yes. You must install the NexPulse integration snippet (JavaScript, Swift, Kotlin, etc.) into your target system. Once installed, you use your Machine API Key to trigger audits or revalidation pulses against that specific system.",
+        q: "Do I need to install an SDK?",
+        a: "For uptime monitoring, no—any public HTTP or HTTPS URL works out of the box. For cache invalidation or automated audits from CI, use a Machine API Key in your HTTP requests or MCP client.",
       },
       {
-        q: "Which frameworks does NexPulse support?",
-        a: "NexPulse works with any framework. Official integration snippets are provided for JavaScript/Node.js, Next.js, Python, Go, Ruby, Swift (iOS), and Kotlin (Android). The REST API is framework-agnostic, so any system that can make an HTTP request can integrate.",
+        q: "Which frameworks are supported?",
+        a: "The REST API and JSON-RPC 2.0 MCP endpoint work with any stack that can send HTTP requests, including Next.js, Node.js, Python, Go, Ruby, Swift, and Kotlin.",
       },
     ],
   },
@@ -35,19 +35,19 @@ const faqCategories = [
         faqs: [
       {
         q: "What is a Machine API Key?",
-        a: "A Machine API Key (prefixed opt_...) is a high-entropy credential generated in your NexPulse dashboard. Unlike your personal login (which is for humans), Machine Keys are designed for server-to-server and app-to-server authentication. You embed them in your target system to allow NexPulse to securely trigger pulses and audits.",
+        a: "A Machine API Key (prefixed opt_...) is a server-to-server credential generated in Dashboard → API Keys for calling /api/revalidate, /api/analyze, and /api/mcp.",
       },
       {
-        q: "Is my raw API key stored anywhere?",
-        a: "No. NexPulse uses a zero-knowledge security model. When you generate a key, we immediately run it through a SHA-256 cryptographic hash and store only the hash. Your raw key is shown to you once and never stored. If you lose it, you must revoke it and generate a new one.",
+        q: "Is my raw API key stored?",
+        a: "No. Keys are hashed with SHA-256 before being saved. The plaintext key is shown once at creation—if it is lost, revoke it and generate a new one.",
       },
       {
-        q: "What should I do if an API key is compromised?",
-        a: "Go to Dashboard → API Keys and click Revoke next to the compromised key immediately. The key will be invalidated within seconds. Then generate a new key and update the integration in your target system.",
+        q: "What should I do if an API key leaks?",
+        a: "Open Dashboard → API Keys and click Revoke next to the key. Access is cut off immediately.",
       },
       {
-        q: "Can I have multiple API keys?",
-        a: "Yes. You can generate multiple keys, one per application or environment (staging, production), so you can revoke access to one system without affecting others.",
+        q: "Can I create multiple API keys?",
+        a: "Yes. You can create separate keys per environment or service within your plan limit.",
       },
     ],
   },
@@ -56,16 +56,16 @@ const faqCategories = [
     label: "Monitoring & Alerts",
         faqs: [
       {
-        q: "How often does NexPulse check my monitors?",
-        a: "NexPulse runs health checks approximately every 60 seconds per monitor. When a status change is detected (UP → DOWN or DOWN → UP), alerts are dispatched instantly to your configured channels (Email, Discord, Slack).",
+        q: "How often are monitors checked?",
+        a: "Starter and Pro monitors run every 5 minutes, and Business monitors run every 1 minute. When a monitor transitions between UP and DOWN, email and configured webhook alerts fire immediately.",
       },
       {
-        q: "How do I receive alerts on Discord?",
-        a: "Go to Dashboard → Monitors → select a monitor → Notifications. Add your Discord Webhook URL. NexPulse will send a formatted embed message to your Discord channel whenever the monitor changes status. You can add multiple webhooks (Discord, Slack, custom endpoints) per monitor.",
+        q: "How do I send alerts to Discord or Slack?",
+        a: "Add your webhook URL under Dashboard → Webhooks and select the events you want to receive. Payloads are signed with HMAC SHA-256 via X-NJO-Signature.",
       },
       {
-        q: "Can I monitor sites I don't own?",
-        a: "Yes. For basic UP/DOWN monitoring you can track any public URL including competitors, third-party APIs, and CDNs. Optimization Pulses and deep Audits are only available for systems where you have installed the NexPulse integration.",
+        q: "Can I monitor any public URL?",
+        a: "Yes. Any public HTTP or HTTPS endpoint can be monitored. Private IP ranges and local metadata addresses are blocked automatically.",
       },
     ],
   },
@@ -75,19 +75,19 @@ const faqCategories = [
         faqs: [
       {
         q: "How do I reset my password?",
-        a: "On the Login page, click \"Forgot password?\". Enter your account email and we'll send a secure reset link (valid for 1 hour). Click the link in the email and set your new password. If you don't receive the email, check your spam folder or contact support.",
+        a: "Use the Forgot password link on the sign-in page. We email a single-use reset link valid for 1 hour. Resetting your password also signs out existing sessions.",
       },
       {
-        q: "What is email verification and why do I need it?",
-        a: "When you register, NexPulse sends a verification email to confirm you own the address. Until verified, some features may be restricted. Click the link in the email (or request a new one from the dashboard banner) to fully activate your account.",
+        q: "Why do I need to verify my email?",
+        a: "Email verification confirms ownership of your address before enabling dashboard access and alert notifications.",
       },
       {
         q: "What plans are available?",
-        a: "NexPulse offers Free, Pro, and Business tiers. Higher plans unlock more monitors, longer log history, automated diagnostics via Console Assistant, and priority support. Visit the Pricing section on the homepage or your Profile page to view current plan limits and upgrade options.",
+        a: "NexPulse has Starter (free), Pro, and Business plans. Limits are enforced server-side for monitors, monthly code audits, API keys, and webhooks.",
       },
       {
-        q: "Is my data secure?",
-        a: "Yes. NexPulse uses industry-standard security practices: HTTPS everywhere, SHA-256 key hashing, JWT-based sessions, HMAC webhook signature verification, and SSRF protection on all monitoring probes. Raw secrets are never stored.",
+        q: "How are accounts and endpoints protected?",
+        a: "Sessions use HttpOnly cookies with token-version revocation, optional TOTP two-factor authentication, SHA-256 hashed API keys and reset tokens, and DNS-verified SSRF protection on all outbound probes.",
       },
     ],
   },

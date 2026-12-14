@@ -336,7 +336,6 @@ export default function DashboardPage() {
             </div>
             <div className="hidden lg:flex items-center gap-1.5 min-w-0">
               <span className="text-sm font-semibold tracking-tight text-foreground">NexPulse</span>
-              <span className="text-[10px] font-mono text-muted-foreground px-1 py-0.2 rounded bg-muted/80 border border-border">v0.1.0</span>
             </div>
           </Link>
 

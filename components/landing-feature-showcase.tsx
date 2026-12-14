@@ -80,15 +80,9 @@ export function LandingFeatureShowcase() {
 
   return (
     <section className="py-16 max-w-6xl mx-auto px-4">
-      {/* Header and Preview indicator */}
+      {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">Interactive feature preview</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">Explore how core engine modules operate in simulated environments.</p>
-        </div>
-        <div className="px-2.5 py-1 rounded bg-muted/60 border border-border text-xs text-muted-foreground font-mono">
-          Simulated preview
-        </div>
+        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">Interactive sandbox</h2>
       </div>
 
       {/* Tab Selector */}
@@ -166,8 +160,7 @@ export function LandingFeatureShowcase() {
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/40">
               <div>
-                <span className="text-xs font-mono text-muted-foreground">Automated incident runbooks</span>
-                <h3 className="text-lg font-bold text-foreground">Telemetry anomaly detection & zero-downtime rollback runbooks</h3>
+                <h3 className="text-base font-semibold text-foreground">Latency spike detection &amp; rollback</h3>
               </div>
 
               <div className="flex items-center gap-2">
@@ -221,7 +214,7 @@ export function LandingFeatureShowcase() {
                 <span className="text-xs text-muted-foreground font-mono">Telemetry</span>
               </div>
               {autopilotLog.length === 0 ? (
-                <p className="text-muted-foreground italic pt-2">System operating normally. Click &quot;Simulate anomaly spike&quot; above to test triage.</p>
+                <p className="text-muted-foreground pt-2">No active alerts. Trigger a sample latency spike to inspect the rollback trace.</p>
               ) : (
                 autopilotLog.map((log, idx) => (
                   <p key={idx} className={log.includes("ALERT") ? "text-status-down font-medium" : log.includes("ACTION") ? "text-status-up font-medium" : "text-muted-foreground"}>
@@ -238,8 +231,7 @@ export function LandingFeatureShowcase() {
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/40">
               <div>
-                <span className="text-xs font-mono text-muted-foreground">Cloud resource audit</span>
-                <h3 className="text-lg font-bold text-foreground">Audit idle infrastructure & reclaim orphaned cloud budget</h3>
+                <h3 className="text-base font-semibold text-foreground">Idle cloud resources</h3>
               </div>
 
               <div className="bg-muted/40 px-4 py-2 rounded-ui border border-border text-right">
@@ -285,8 +277,7 @@ export function LandingFeatureShowcase() {
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/40">
               <div>
-                <span className="text-xs font-mono text-muted-foreground">Edge cache dispatcher</span>
-                <h3 className="text-lg font-bold text-foreground">On-demand global cache invalidation by tag or path</h3>
+                <h3 className="text-base font-semibold text-foreground">Global cache tag invalidation</h3>
               </div>
 
               <div className="text-right">
@@ -339,8 +330,7 @@ export function LandingFeatureShowcase() {
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/40">
               <div>
-                <span className="text-xs font-mono text-muted-foreground">Model Context Protocol</span>
-                <h3 className="text-lg font-bold text-foreground">Connect AI agents directly to infrastructure telemetry</h3>
+                <h3 className="text-base font-semibold text-foreground">JSON-RPC 2.0 MCP endpoint</h3>
               </div>
 
               <Button onClick={() => setMcpTested(true)} variant="outline" className="np-btn-outline h-9 px-3 text-xs gap-2">
@@ -386,8 +376,7 @@ export function LandingFeatureShowcase() {
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/40">
               <div>
-                <span className="text-xs font-mono text-muted-foreground">Automated PR review</span>
-                <h3 className="text-lg font-bold text-foreground">Automated GitHub pull request audit comments</h3>
+                <h3 className="text-base font-semibold text-foreground">GitHub pull request audit comment</h3>
               </div>
 
               <div className="flex gap-2">
