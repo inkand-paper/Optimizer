@@ -164,6 +164,9 @@ export default function RegisterPage() {
                   required
                   minLength={12}
                 />
+                <p className="text-[11px] text-muted-foreground">
+                  Use at least 12 characters with uppercase, lowercase, and a number or symbol.
+                </p>
               </div>
 
               <Button

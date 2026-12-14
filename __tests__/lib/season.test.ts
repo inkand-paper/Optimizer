@@ -8,9 +8,10 @@ describe('resolveSeasonContext', () => {
     expect(res.effect).toBe('snow');
   });
 
-  it('shows snow in winter only when weather code indicates snow', () => {
-    const clearWinter = resolveSeasonContext(new Date('2026-12-14T12:00:00Z'), 0, 4, 'Dhaka');
-    expect(clearWinter.effect).toBe('none');
+  it('shows winter snow in December and weather-specific label when snowing', () => {
+    const winterDay = resolveSeasonContext(new Date('2026-12-14T12:00:00Z'), 0, 18, 'Dhaka');
+    expect(winterDay.event).toBe('winter');
+    expect(winterDay.effect).toBe('snow');
 
     const snowyDay = resolveSeasonContext(new Date('2026-12-14T12:00:00Z'), 73, -2, 'Toronto');
     expect(snowyDay.effect).toBe('snow');

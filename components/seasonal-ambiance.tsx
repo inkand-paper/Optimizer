@@ -43,6 +43,20 @@ export function SeasonalAmbiance() {
     }
 
     let cancelled = false;
+    const params = new URLSearchParams(window.location.search);
+    const previewEffect = params.get("ambient") as AmbientEffect | null;
+    if (previewEffect && previewEffect in EFFECT_PALETTES && previewEffect !== "none") {
+      setSeason({
+        event: "none",
+        effect: previewEffect,
+        label: `Preview: ${previewEffect}`,
+        weatherCode: null,
+        temperatureC: null,
+        city: null,
+      });
+      return;
+    }
+
     fetch("/api/environment/season")
       .then((r) => (r.ok ? r.json() : null))
       .then((data: SeasonContext | null) => {

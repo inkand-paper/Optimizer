@@ -4,6 +4,7 @@ export type SeasonalEvent =
   | 'christmas'
   | 'new-year'
   | 'halloween'
+  | 'winter'
   | 'spring'
   | 'autumn'
   | 'none';
@@ -88,7 +89,10 @@ export function resolveSeasonContext(
     return { event: 'none', effect: 'rain', label: city ? `Rain in ${city}` : 'Rain', weatherCode, temperatureC, city };
   }
 
-  // 4. Subtle shoulder-season windows (never snow unless snowing or winter event)
+  // 4. Seasonal windows (winter shows subtle snow; spring/autumn show petals/leaves)
+  if (month === 12 || month === 1 || month === 2) {
+    return { event: 'winter', effect: 'snow', label: 'Winter', weatherCode, temperatureC, city };
+  }
   if ((month === 3 && day >= 25) || (month === 4 && day <= 10)) {
     return { event: 'spring', effect: 'petals', label: 'Spring', weatherCode, temperatureC, city };
   }
