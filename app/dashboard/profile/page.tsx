@@ -51,6 +51,7 @@ export default function ProfilePage() {
   const [cancelModal, setCancelModal] = React.useState(false);
   const [cancelLoading, setCancelLoading] = React.useState(false);
   const [cancelledUntil, setCancelledUntil] = React.useState<string | null>(null);
+  const [avatarError, setAvatarError] = React.useState(false);
 
   React.useEffect(() => {
     const timer = setTimeout(() => setLoading(false), 3000);
@@ -168,20 +169,17 @@ export default function ProfilePage() {
 
           {/* ── Left column: Avatar + Tier card ── */}
           <div className="md:col-span-1 space-y-4 sm:space-y-6">
-
             {/* Avatar card */}
-            <Card className="p-5 sm:p-6 text-center space-y-4 relative overflow-hidden group">
-              <div className="absolute inset-0 bg-primary text-primary-foreground/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
-
+            <Card className="p-5 sm:p-6 text-center space-y-4 relative overflow-hidden">
               {/* Avatar */}
               <div className="relative group mx-auto w-20 sm:w-24">
-                <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-full overflow-hidden border-2 border-border flex items-center justify-center bg-primary text-primary-foreground/10 text-foreground text-2xl sm:text-3xl font-bold">
-                  {image ? (
-                    <Image src={image} alt="Avatar" width={96} height={96} className="w-full h-full object-cover" />
-                  ) : profileUser.email ? (
-                    <Image src={getGravatarUrl(profileUser.email)} alt="Avatar" width={96} height={96} className="w-full h-full object-cover" unoptimized />
+                <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-full overflow-hidden border-2 border-border flex items-center justify-center bg-muted text-foreground text-2xl sm:text-3xl font-bold">
+                  {image && !avatarError ? (
+                    <Image src={image} alt="Avatar" width={96} height={96} className="w-full h-full object-cover" onError={() => setAvatarError(true)} />
+                  ) : profileUser.email && !avatarError ? (
+                    <Image src={getGravatarUrl(profileUser.email)} alt="Avatar" width={96} height={96} className="w-full h-full object-cover" unoptimized onError={() => setAvatarError(true)} />
                   ) : (
-                    profileUser.name?.[0] || "?"
+                    <span>{profileUser.name?.[0]?.toUpperCase() || profileUser.email?.[0]?.toUpperCase() || "?"}</span>
                   )}
                 </div>
                 <button
@@ -220,7 +218,7 @@ export default function ProfilePage() {
             </Card>
 
             {/* Tier card */}
-            <Card className="p-5 sm:p-6 bg-primary text-primary-foreground/5 border-border overflow-hidden relative">
+            <Card className="p-5 sm:p-6 bg-card border-border overflow-hidden relative">
               <div className="absolute top-0 right-0 p-2 opacity-10 pointer-events-none">
                 <ShieldCheck className="h-16 w-16 sm:h-20 sm:w-20" />
               </div>
@@ -234,9 +232,9 @@ export default function ProfilePage() {
                   <p className="text-[13px] text-muted-foreground leading-relaxed">
                     Business plan active. All monitors, audits, and API endpoints are unlocked.
                   </p>
-                  <div className="p-3 bg-primary text-primary-foreground/10 rounded-ui border border-border flex items-center gap-2">
-                    <div className="h-1.5 w-1.5 rounded-full bg-primary text-primary-foreground animate-pulse" />
-                    <span className="text-[10px]  font-bold text-foreground">Full platform access</span>
+                  <div className="p-3 bg-muted/40 rounded-ui border border-border flex items-center gap-2">
+                    <div className="h-1.5 w-1.5 rounded-full bg-status-up" />
+                    <span className="text-[10px] font-bold text-foreground">Full platform access</span>
                   </div>
                   {/* Cancel link for Agency plan */}
                   {!cancelledUntil && (
@@ -649,7 +647,7 @@ export default function ProfilePage() {
 
                 {/* ── PENDING ── */}
                 {studentTrial?.status === 'PENDING' && (
-                  <div className="p-4 bg-primary text-primary-foreground/5 border border-border rounded-ui space-y-2">
+                  <div className="p-4 bg-muted/40 border border-border rounded-ui space-y-2">
                     <div className="flex items-center gap-2">
                       <Loader2 className="h-3.5 w-3.5 text-foreground animate-spin" />
                       <p className="text-[12px] font-bold  text-foreground">Under Review</p>
@@ -707,7 +705,7 @@ export default function ProfilePage() {
                           onClick={() => studentFileRef.current?.click()}
                           className={cn(
                             "relative border-2 border-dashed rounded-ui p-4 cursor-pointer transition-colors text-center",
-                            studentFile ? "border-border bg-primary text-primary-foreground/5" : "border-border hover:border-border hover:bg-muted/40"
+                            studentFile ? "border-border bg-muted/30" : "border-border hover:border-border hover:bg-muted/40"
                           )}
                         >
                           {studentFilePreview && studentFile?.type.startsWith('image/') ? (
@@ -718,7 +716,7 @@ export default function ProfilePage() {
                             </div>
                           ) : studentFile ? (
                             <div className="flex flex-col items-center gap-2 py-2">
-                              <div className="h-10 w-10 rounded bg-primary text-primary-foreground/10 flex items-center justify-center">
+                              <div className="h-10 w-10 rounded bg-muted flex items-center justify-center">
                                 <GraduationCap className="h-5 w-5 text-foreground" />
                               </div>
                               <p className="text-[10px] text-foreground">{studentFile.name}</p>
@@ -911,7 +909,7 @@ export default function ProfilePage() {
                       className={cn(
                         "mt-auto text-xs font-medium h-10 sm:h-11",
                         isPro ? "np-btn-primary w-full" : "np-btn-outline w-full",
-                        isCurrent && "bg-primary text-primary-foreground/20 border-border text-foreground hover:bg-primary text-primary-foreground/20 cursor-default"
+                        isCurrent && "bg-muted border-border text-foreground hover:bg-muted cursor-default"
                       )}
                     >
                       {isCurrent ? "Current Protocol" : `Select ${plan.name}`}

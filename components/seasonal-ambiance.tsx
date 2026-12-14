@@ -26,6 +26,114 @@ const EFFECT_PALETTES: Record<AmbientEffect, string[]> = {
   none: [],
 };
 
+function drawSnowflake(ctx: CanvasRenderingContext2D, radius: number, tone: string, alpha: number) {
+  ctx.strokeStyle = `rgba(${tone}, ${alpha})`;
+  ctx.lineWidth = Math.max(0.85, radius * 0.14);
+  ctx.lineCap = "round";
+
+  for (let arm = 0; arm < 6; arm++) {
+    ctx.save();
+    ctx.rotate((arm * Math.PI) / 3);
+
+    // Main arm
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -radius);
+    ctx.stroke();
+
+    // Two pairs of angled crystal branches ("heads") per arm
+    const b1 = radius * 0.48;
+    const b1Len = radius * 0.34;
+    ctx.beginPath();
+    ctx.moveTo(0, -b1);
+    ctx.lineTo(-b1Len * 0.7, -b1 - b1Len * 0.7);
+    ctx.moveTo(0, -b1);
+    ctx.lineTo(b1Len * 0.7, -b1 - b1Len * 0.7);
+    ctx.stroke();
+
+    const b2 = radius * 0.76;
+    const b2Len = radius * 0.24;
+    ctx.beginPath();
+    ctx.moveTo(0, -b2);
+    ctx.lineTo(-b2Len * 0.7, -b2 - b2Len * 0.7);
+    ctx.moveTo(0, -b2);
+    ctx.lineTo(b2Len * 0.7, -b2 - b2Len * 0.7);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+}
+
+function drawSnowman(ctx: CanvasRenderingContext2D, x: number, groundY: number, bob: number, isDark: boolean) {
+  ctx.save();
+  ctx.translate(x, groundY + bob);
+
+  const bodyFill = isDark ? "rgba(241, 245, 249, 0.92)" : "rgba(255, 255, 255, 0.95)";
+  const stroke = isDark ? "rgba(148, 163, 184, 0.65)" : "rgba(71, 85, 105, 0.55)";
+  const hatFill = isDark ? "rgba(15, 23, 42, 0.95)" : "rgba(30, 41, 59, 0.95)";
+
+  // Angled highway snowplow / sweeper blade in front (right side)
+  ctx.fillStyle = isDark ? "rgba(100, 116, 139, 0.9)" : "rgba(51, 65, 85, 0.9)";
+  ctx.beginPath();
+  ctx.moveTo(10, -2);
+  ctx.lineTo(26, -2);
+  ctx.lineTo(22, -13);
+  ctx.lineTo(12, -10);
+  ctx.closePath();
+  ctx.fill();
+
+  // Bottom snowball
+  ctx.fillStyle = bodyFill;
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.arc(0, -10, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Middle snowball
+  ctx.beginPath();
+  ctx.arc(0, -24, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Head snowball
+  ctx.beginPath();
+  ctx.arc(0, -35.5, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Top hat
+  ctx.fillStyle = hatFill;
+  ctx.fillRect(-7, -41.5, 14, 2);
+  ctx.fillRect(-4.5, -48.5, 9, 7);
+
+  // Eyes (facing right)
+  ctx.fillStyle = hatFill;
+  ctx.beginPath();
+  ctx.arc(2.2, -36.5, 0.9, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Carrot nose
+  ctx.fillStyle = "rgba(249, 115, 22, 0.95)";
+  ctx.beginPath();
+  ctx.moveTo(4.5, -35.2);
+  ctx.lineTo(10.5, -34.2);
+  ctx.lineTo(4.5, -33.4);
+  ctx.closePath();
+  ctx.fill();
+
+  // Stick arm holding plow handle
+  ctx.strokeStyle = isDark ? "rgba(203, 213, 225, 0.75)" : "rgba(71, 85, 105, 0.75)";
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(4, -24);
+  ctx.lineTo(14, -12);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
 export function SeasonalAmbiance() {
   const [season, setSeason] = React.useState<SeasonContext | null>(null);
   const [muted, setMuted] = React.useState(false);
@@ -98,7 +206,14 @@ export function SeasonalAmbiance() {
     resize();
     window.addEventListener("resize", resize);
 
-    const count = effect === "rain" ? 45 : effect === "crescent-stars" ? 24 : 32;
+    const isSnow = effect === "snow";
+    const count = effect === "rain" ? 45 : effect === "crescent-stars" ? 24 : isSnow ? 42 : 32;
+    const bucketWidth = 6;
+    let snowBank: number[] = isSnow ? new Array(Math.ceil(width / bucketWidth) + 2).fill(0) : [];
+    let lastClearedAt = performance.now();
+    const SNOWMAN_INTERVAL_MS = 75_000; // ~1m 15s between highway sweeps
+    const snowman = { active: false, x: -45, speed: 2.35, phase: 0 };
+
     const makeParticle = (randomY: boolean): Particle => {
       const tone = palette[Math.floor(Math.random() * palette.length)] || "203, 213, 225";
       if (effect === "rain") {
@@ -144,12 +259,12 @@ export function SeasonalAmbiance() {
       return {
         x: Math.random() * width,
         y: randomY ? Math.random() * height : -12,
-        vx: (Math.random() - 0.5) * 0.7,
-        vy: effect === "snow" ? 0.6 + Math.random() * 1.0 : 0.8 + Math.random() * 1.1,
-        size: effect === "snow" ? 1.5 + Math.random() * 2.5 : 3 + Math.random() * 3.5,
-        alpha: 0.14 + Math.random() * 0.22,
+        vx: (Math.random() - 0.5) * 0.65,
+        vy: isSnow ? 0.55 + Math.random() * 0.95 : 0.8 + Math.random() * 1.1,
+        size: isSnow ? 4.5 + Math.random() * 4.5 : 3 + Math.random() * 3.5,
+        alpha: isSnow ? 0.28 + Math.random() * 0.25 : 0.14 + Math.random() * 0.22,
         rotation: Math.random() * Math.PI * 2,
-        vr: (Math.random() - 0.5) * 0.03,
+        vr: (Math.random() - 0.5) * 0.025,
         tone,
       };
     };
@@ -158,7 +273,21 @@ export function SeasonalAmbiance() {
     let rafId = 0;
 
     const tick = () => {
+      const now = performance.now();
+      const isDark = document.documentElement.classList.contains("dark");
       ctx.clearRect(0, 0, width, height);
+
+      if (isSnow) {
+        const neededBuckets = Math.ceil(width / bucketWidth) + 2;
+        if (snowBank.length !== neededBuckets) {
+          snowBank = new Array(neededBuckets).fill(0);
+        }
+        if (!snowman.active && now - lastClearedAt >= SNOWMAN_INTERVAL_MS) {
+          snowman.active = true;
+          snowman.x = -45;
+          snowman.phase = 0;
+        }
+      }
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
@@ -172,6 +301,17 @@ export function SeasonalAmbiance() {
         } else if (effect === "crescent-stars" && p.y < -15) {
           p.y = height + 10;
           p.x = Math.random() * width;
+        } else if (isSnow) {
+          const bIdx = Math.max(0, Math.min(snowBank.length - 1, Math.floor(p.x / bucketWidth)));
+          const groundLimit = height - 2 - (snowBank[bIdx] || 0);
+          if (p.y >= groundLimit) {
+            // Deposit snow onto bottom drift (capped at 20px high)
+            snowBank[bIdx] = Math.min(20, (snowBank[bIdx] || 0) + 0.85);
+            if (bIdx > 0) snowBank[bIdx - 1] = Math.min(20, (snowBank[bIdx - 1] || 0) + 0.35);
+            if (bIdx + 1 < snowBank.length) snowBank[bIdx + 1] = Math.min(20, (snowBank[bIdx + 1] || 0) + 0.35);
+            particles[i] = makeParticle(false);
+            continue;
+          }
         } else if (effect !== "embers" && effect !== "crescent-stars" && p.y > height + 20) {
           particles[i] = makeParticle(false);
           continue;
@@ -191,7 +331,10 @@ export function SeasonalAmbiance() {
           ctx.moveTo(0, 0);
           ctx.lineTo(p.vx * 1.4, p.size);
           ctx.stroke();
-        } else if (effect === "snow" || effect === "embers") {
+        } else if (effect === "snow") {
+          const snowTone = isDark ? p.tone : "100, 116, 139";
+          drawSnowflake(ctx, p.size, snowTone, p.alpha);
+        } else if (effect === "embers") {
           ctx.fillStyle = `rgba(${p.tone}, ${p.alpha})`;
           ctx.beginPath();
           ctx.arc(0, 0, p.size, 0, Math.PI * 2);
@@ -217,6 +360,39 @@ export function SeasonalAmbiance() {
         }
 
         ctx.restore();
+      }
+
+      // Render bottom snow drift + snowman highway sweeper
+      if (isSnow && snowBank.length > 1) {
+        ctx.fillStyle = isDark ? "rgba(226, 232, 240, 0.28)" : "rgba(203, 213, 225, 0.55)";
+        ctx.beginPath();
+        ctx.moveTo(0, height);
+        for (let b = 0; b < snowBank.length; b++) {
+          ctx.lineTo(b * bucketWidth, height - snowBank[b]);
+        }
+        ctx.lineTo(width, height);
+        ctx.closePath();
+        ctx.fill();
+
+        if (snowman.active) {
+          snowman.x += snowman.speed;
+          snowman.phase += 0.16;
+          const bob = Math.abs(Math.sin(snowman.phase)) * -2.2;
+
+          // Clear snowbank behind the plow blade like a highway sweeper
+          const plowEdgeX = snowman.x + 24;
+          const plowBucket = Math.floor(plowEdgeX / bucketWidth);
+          for (let b = Math.max(0, plowBucket - 12); b <= Math.min(snowBank.length - 1, plowBucket); b++) {
+            snowBank[b] = 0;
+          }
+
+          drawSnowman(ctx, snowman.x, height, bob, isDark);
+
+          if (snowman.x > width + 55) {
+            snowman.active = false;
+            lastClearedAt = now;
+          }
+        }
       }
 
       rafId = requestAnimationFrame(tick);

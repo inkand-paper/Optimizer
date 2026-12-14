@@ -473,7 +473,7 @@ export default function AdminPortal() {
                   className={cn(
                     "px-3 py-1.5 rounded text-[11px] font-medium  transition-all",
                     trialFilter === s
-                      ? s === 'PENDING' ? "bg-primary text-primary-foreground/15 text-foreground"
+                      ? s === 'PENDING' ? "bg-muted text-foreground"
                         : s === 'APPROVED' ? "bg-np-teal/15 text-status-up"
                         : "bg-np-crimson/15 text-status-down"
                       : "text-muted-foreground hover:text-foreground"
@@ -672,7 +672,7 @@ export default function AdminPortal() {
                   onClick={() => {
                     window.open(`/api/admin/student-trials/signed-url?trialId=${reviewingTrial.id}`, '_blank');
                   }}
-                  className="w-full flex items-center justify-center gap-2 p-4 border border-border rounded-ui text-[12px] text-foreground hover:bg-primary text-primary-foreground/5 transition-colors"
+                  className="w-full flex items-center justify-center gap-2 p-4 border border-border rounded-ui text-[12px] text-foreground hover:bg-muted/50 transition-colors"
                 >
                   <Eye className="h-4 w-4" />
                   Open ID card (secure link, expires in 60s)

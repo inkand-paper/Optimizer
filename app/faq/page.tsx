@@ -182,7 +182,7 @@ export default function FaqPage() {
 
         {/* CTA */}
         <Card className="mt-12 p-10 md:p-14 text-center relative overflow-hidden">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-80 h-40 bg-primary text-primary-foreground/5 blur-[60px] pointer-events-none" />
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-80 h-40 bg-primary/5 blur-[60px] pointer-events-none" />
           <div className="relative">
             <div
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-ui mb-5 text-[11px] font-semibold bg-muted border border-border text-foreground"
