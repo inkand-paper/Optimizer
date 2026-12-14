@@ -98,9 +98,14 @@ export default async function StatusPage({ params }: PageProps) {
         </div>
 
         {/* Overall status banner */}
-        <div className="p-4 rounded-lg border border-border bg-card flex items-center justify-between">
+        <div className="p-4 rounded-lg border border-border bg-card flex items-center justify-between np-animate-in">
           <div className="flex items-center gap-3">
-            <span className={`h-2.5 w-2.5 rounded-full ${overallStatus === "operational" ? "bg-status-up" : overallStatus === "degraded" ? "bg-status-down" : "bg-status-warn"}`} />
+            <span className="relative flex h-2.5 w-2.5">
+              {overallStatus === "operational" && (
+                <span className="np-ping-ring absolute inline-flex h-full w-full rounded-full bg-status-up opacity-75" />
+              )}
+              <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${overallStatus === "operational" ? "bg-status-up" : overallStatus === "degraded" ? "bg-status-down" : "bg-status-warn"}`} />
+            </span>
             <div>
               <p className="text-sm font-semibold text-foreground">
                 {overallStatus === "operational" ? "All services operational" : overallStatus === "degraded" ? "Partial service degradation detected" : "Monitoring checks running"}
@@ -130,7 +135,7 @@ export default async function StatusPage({ params }: PageProps) {
                 : "Active window";
 
               return (
-                <div key={m.id} className="p-4 sm:p-5 rounded-lg border border-border bg-card space-y-3">
+                <div key={m.id} className="p-4 sm:p-5 rounded-lg border border-border bg-card space-y-3 np-card-interactive np-animate-in">
                   {/* Monitor header */}
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-2.5 min-w-0">

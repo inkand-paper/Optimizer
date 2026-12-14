@@ -45,6 +45,27 @@ export function AuthSplitLayout({
               <span>Pull request and archive code audits with HMAC-signed webhooks.</span>
             </li>
           </ul>
+
+          {/* Precision Edge-Probe Topology Motion Graphic */}
+          <div className="pt-4">
+            <div className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
+              <svg viewBox="0 0 360 64" className="w-full h-14 text-zinc-400" fill="none" aria-hidden="true">
+                <line x1="56" y1="32" x2="152" y2="32" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1.25" />
+                <line x1="208" y1="32" x2="304" y2="32" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1.25" />
+                <line x1="56" y1="32" x2="152" y2="32" stroke="#22c55e" strokeWidth="1.5" className="np-packet-flow" />
+                <line x1="208" y1="32" x2="304" y2="32" stroke="#22c55e" strokeWidth="1.5" className="np-packet-flow" />
+
+                <rect x="12" y="16" width="44" height="32" rx="6" stroke="currentColor" strokeOpacity="0.35" fill="rgba(255,255,255,0.03)" />
+                <text x="34" y="35" textAnchor="middle" fill="#e4e4e7" fontSize="9" fontFamily="monospace">Edge</text>
+
+                <rect x="152" y="16" width="56" height="32" rx="6" stroke="#22c55e" strokeOpacity="0.55" fill="rgba(34,197,94,0.06)" />
+                <text x="180" y="35" textAnchor="middle" fill="#ffffff" fontSize="9" fontFamily="monospace">Guard</text>
+
+                <rect x="304" y="16" width="44" height="32" rx="6" stroke="currentColor" strokeOpacity="0.35" fill="rgba(255,255,255,0.03)" />
+                <text x="326" y="35" textAnchor="middle" fill="#e4e4e7" fontSize="9" fontFamily="monospace">Origin</text>
+              </svg>
+            </div>
+          </div>
         </div>
 
         <div className="relative z-10 pt-6 border-t border-white/10 flex items-center justify-between text-[11px] text-zinc-500 font-mono">

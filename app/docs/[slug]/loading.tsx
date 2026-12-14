@@ -2,36 +2,32 @@ import React from "react";
 
 export default function DocDetailLoading() {
   return (
-    <div className="min-h-screen bg-white dark:bg-zinc-950">
-      <div className="max-w-[900px] mx-auto px-4 py-12 md:py-20">
-        {/* Back Link Shimmer */}
-        <div className="h-4 w-40 bg-zinc-100 dark:bg-zinc-900 rounded-full animate-pulse mb-12" />
+    <div className="min-h-screen bg-background">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 md:py-16">
+        <div className="h-4 w-36 bg-muted rounded relative overflow-hidden np-shimmer-line mb-10" />
 
-        {/* Intro Section Shimmer */}
-        <div className="mb-20">
-          <div className="h-4 w-32 bg-zinc-100 dark:bg-zinc-900 rounded-full animate-pulse mb-8" />
-          <div className="h-16 w-3/4 bg-zinc-100 dark:bg-zinc-900 rounded-3xl animate-pulse mb-6" />
-          <div className="space-y-3">
-            <div className="h-4 w-full bg-zinc-100 dark:bg-zinc-900 rounded-full animate-pulse" />
-            <div className="h-4 w-5/6 bg-zinc-100 dark:bg-zinc-900 rounded-full animate-pulse" />
+        <div className="mb-12 space-y-4">
+          <div className="h-3.5 w-28 bg-muted rounded relative overflow-hidden np-shimmer-line" />
+          <div className="h-10 w-3/4 bg-muted rounded-md relative overflow-hidden np-shimmer-line" />
+          <div className="space-y-2.5 max-w-2xl">
+            <div className="h-3.5 w-full bg-muted/70 rounded relative overflow-hidden np-shimmer-line" />
+            <div className="h-3.5 w-5/6 bg-muted/70 rounded relative overflow-hidden np-shimmer-line" />
           </div>
         </div>
 
-        {/* Content Card Shimmer */}
-        <div className="space-y-12">
+        <div className="space-y-6">
           {[1, 2].map((i) => (
-            <div 
-              key={i} 
-              className="bg-white dark:bg-zinc-900 rounded-[32px] p-8 md:p-12 border border-zinc-100 dark:border-zinc-800 shadow-sm relative overflow-hidden"
+            <div
+              key={i}
+              className="bg-card rounded-lg p-6 md:p-8 border border-border relative overflow-hidden np-shimmer-line"
             >
-              <div className="absolute inset-0 animate-shimmer opacity-50" />
-              <div className="h-10 w-1/3 bg-zinc-100 dark:bg-zinc-800 rounded-2xl mb-8" />
-              <div className="space-y-4">
-                <div className="h-4 w-full bg-zinc-100 dark:bg-zinc-800 rounded-full" />
-                <div className="h-4 w-full bg-zinc-100 dark:bg-zinc-800 rounded-full" />
-                <div className="h-4 w-2/3 bg-zinc-100 dark:bg-zinc-800 rounded-full" />
+              <div className="h-6 w-1/3 bg-muted rounded mb-6" />
+              <div className="space-y-3">
+                <div className="h-3.5 w-full bg-muted/70 rounded" />
+                <div className="h-3.5 w-full bg-muted/70 rounded" />
+                <div className="h-3.5 w-2/3 bg-muted/70 rounded" />
               </div>
-              <div className="mt-10 h-48 w-full bg-zinc-950 rounded-2xl" />
+              <div className="mt-6 h-36 w-full bg-muted/50 border border-border rounded-md" />
             </div>
           ))}
         </div>

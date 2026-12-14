@@ -12,6 +12,17 @@ interface Particle {
   alpha: number;
   rotation: number;
   vr: number;
+  tilt: number;
+  vtilt: number;
+  tone: string;
+  kind?: "crescent" | "star";
+}
+
+interface Splash {
+  x: number;
+  y: number;
+  radius: number;
+  alpha: number;
   tone: string;
 }
 
@@ -26,6 +37,17 @@ const EFFECT_PALETTES: Record<AmbientEffect, string[]> = {
   none: [],
 };
 
+const AMBIENT_OPTIONS: { id: AmbientEffect | "auto"; label: string }[] = [
+  { id: "auto", label: "Auto (Date & Weather)" },
+  { id: "snow", label: "Winter Snow" },
+  { id: "rain", label: "Rain" },
+  { id: "crescent-stars", label: "Eid" },
+  { id: "confetti", label: "New Year" },
+  { id: "petals", label: "Spring" },
+  { id: "leaves", label: "Autumn" },
+  { id: "embers", label: "Halloween" },
+];
+
 function drawSnowflake(ctx: CanvasRenderingContext2D, radius: number, tone: string, alpha: number) {
   ctx.strokeStyle = `rgba(${tone}, ${alpha})`;
   ctx.lineWidth = Math.max(0.85, radius * 0.14);
@@ -35,13 +57,11 @@ function drawSnowflake(ctx: CanvasRenderingContext2D, radius: number, tone: stri
     ctx.save();
     ctx.rotate((arm * Math.PI) / 3);
 
-    // Main arm
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(0, -radius);
     ctx.stroke();
 
-    // Two pairs of angled crystal branches ("heads") per arm
     const b1 = radius * 0.48;
     const b1Len = radius * 0.34;
     ctx.beginPath();
@@ -64,15 +84,51 @@ function drawSnowflake(ctx: CanvasRenderingContext2D, radius: number, tone: stri
   }
 }
 
-function drawSnowman(ctx: CanvasRenderingContext2D, x: number, groundY: number, bob: number, isDark: boolean) {
+function drawCrescent(ctx: CanvasRenderingContext2D, r: number, tone: string, alpha: number) {
+  ctx.fillStyle = `rgba(${tone}, ${alpha})`;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.beginPath();
+  ctx.arc(r * 0.42, -r * 0.18, r * 0.82, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalCompositeOperation = "source-over";
+}
+
+function drawPetal(ctx: CanvasRenderingContext2D, size: number, tone: string, alpha: number) {
+  ctx.fillStyle = `rgba(${tone}, ${alpha})`;
+  ctx.beginPath();
+  ctx.moveTo(0, -size);
+  ctx.bezierCurveTo(size * 0.75, -size * 0.4, size * 0.65, size * 0.55, 0, size);
+  ctx.bezierCurveTo(-size * 0.65, size * 0.55, -size * 0.75, -size * 0.4, 0, -size);
+  ctx.fill();
+}
+
+function drawLeaf(ctx: CanvasRenderingContext2D, size: number, tone: string, alpha: number) {
+  ctx.fillStyle = `rgba(${tone}, ${alpha})`;
+  ctx.beginPath();
+  ctx.moveTo(0, -size * 1.15);
+  ctx.quadraticCurveTo(size * 0.85, -size * 0.2, 0, size * 1.15);
+  ctx.quadraticCurveTo(-size * 0.85, -size * 0.2, 0, -size * 1.15);
+  ctx.fill();
+
+  ctx.strokeStyle = `rgba(${tone}, ${Math.min(1, alpha + 0.18)})`;
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(0, -size * 0.9);
+  ctx.lineTo(0, size * 0.9);
+  ctx.stroke();
+}
+
+function drawSnowman(ctx: CanvasRenderingContext2D, x: number, groundY: number, glideOffset: number, isDark: boolean) {
   ctx.save();
-  ctx.translate(x, groundY + bob);
+  ctx.translate(x, groundY + glideOffset);
 
   const bodyFill = isDark ? "rgba(241, 245, 249, 0.92)" : "rgba(255, 255, 255, 0.95)";
   const stroke = isDark ? "rgba(148, 163, 184, 0.65)" : "rgba(71, 85, 105, 0.55)";
   const hatFill = isDark ? "rgba(15, 23, 42, 0.95)" : "rgba(30, 41, 59, 0.95)";
 
-  // Angled highway snowplow / sweeper blade in front (right side)
   ctx.fillStyle = isDark ? "rgba(100, 116, 139, 0.9)" : "rgba(51, 65, 85, 0.9)";
   ctx.beginPath();
   ctx.moveTo(10, -2);
@@ -82,7 +138,6 @@ function drawSnowman(ctx: CanvasRenderingContext2D, x: number, groundY: number, 
   ctx.closePath();
   ctx.fill();
 
-  // Bottom snowball
   ctx.fillStyle = bodyFill;
   ctx.strokeStyle = stroke;
   ctx.lineWidth = 1.1;
@@ -91,30 +146,25 @@ function drawSnowman(ctx: CanvasRenderingContext2D, x: number, groundY: number, 
   ctx.fill();
   ctx.stroke();
 
-  // Middle snowball
   ctx.beginPath();
   ctx.arc(0, -24, 7.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // Head snowball
   ctx.beginPath();
   ctx.arc(0, -35.5, 5.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // Top hat
   ctx.fillStyle = hatFill;
   ctx.fillRect(-7, -41.5, 14, 2);
   ctx.fillRect(-4.5, -48.5, 9, 7);
 
-  // Eyes (facing right)
   ctx.fillStyle = hatFill;
   ctx.beginPath();
   ctx.arc(2.2, -36.5, 0.9, 0, Math.PI * 2);
   ctx.fill();
 
-  // Carrot nose
   ctx.fillStyle = "rgba(249, 115, 22, 0.95)";
   ctx.beginPath();
   ctx.moveTo(4.5, -35.2);
@@ -123,7 +173,6 @@ function drawSnowman(ctx: CanvasRenderingContext2D, x: number, groundY: number, 
   ctx.closePath();
   ctx.fill();
 
-  // Stick arm holding plow handle
   ctx.strokeStyle = isDark ? "rgba(203, 213, 225, 0.75)" : "rgba(71, 85, 105, 0.75)";
   ctx.lineWidth = 1.3;
   ctx.beginPath();
@@ -135,8 +184,10 @@ function drawSnowman(ctx: CanvasRenderingContext2D, x: number, groundY: number, 
 }
 
 export function SeasonalAmbiance() {
-  const [season, setSeason] = React.useState<SeasonContext | null>(null);
+  const [autoSeason, setAutoSeason] = React.useState<SeasonContext | null>(null);
+  const [overrideEffect, setOverrideEffect] = React.useState<AmbientEffect | null>(null);
   const [muted, setMuted] = React.useState(false);
+  const [menuOpen, setMenuOpen] = React.useState(false);
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
 
   React.useEffect(() => {
@@ -144,32 +195,28 @@ export function SeasonalAmbiance() {
       if (localStorage.getItem("nexpulse_ambient_muted") === "1") {
         setMuted(true);
       }
+      const saved = localStorage.getItem("nexpulse_ambient_override") as AmbientEffect | null;
+      if (saved && saved in EFFECT_PALETTES && saved !== "none") {
+        setOverrideEffect(saved);
+      }
     } catch {}
 
     if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
 
-    let cancelled = false;
     const params = new URLSearchParams(window.location.search);
     const previewEffect = params.get("ambient") as AmbientEffect | null;
     if (previewEffect && previewEffect in EFFECT_PALETTES && previewEffect !== "none") {
-      setSeason({
-        event: "none",
-        effect: previewEffect,
-        label: `Preview: ${previewEffect}`,
-        weatherCode: null,
-        temperatureC: null,
-        city: null,
-      });
-      return;
+      setOverrideEffect(previewEffect);
     }
 
+    let cancelled = false;
     fetch("/api/environment/season")
       .then((r) => (r.ok ? r.json() : null))
       .then((data: SeasonContext | null) => {
-        if (!cancelled && data && data.effect !== "none") {
-          setSeason(data);
+        if (!cancelled && data) {
+          setAutoSeason(data);
         }
       })
       .catch(() => {});
@@ -179,8 +226,13 @@ export function SeasonalAmbiance() {
     };
   }, []);
 
+  const activeEffect: AmbientEffect = overrideEffect || autoSeason?.effect || "none";
+  const activeLabel = overrideEffect
+    ? AMBIENT_OPTIONS.find((o) => o.id === overrideEffect)?.label || overrideEffect
+    : autoSeason?.label || null;
+
   React.useEffect(() => {
-    if (!season || season.effect === "none" || muted) return;
+    if (activeEffect === "none" || muted) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const canvas = canvasRef.current;
@@ -188,8 +240,7 @@ export function SeasonalAmbiance() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const effect = season.effect;
-    const palette = EFFECT_PALETTES[effect];
+    const palette = EFFECT_PALETTES[activeEffect];
     let width = window.innerWidth;
     let height = window.innerHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -206,68 +257,78 @@ export function SeasonalAmbiance() {
     resize();
     window.addEventListener("resize", resize);
 
-    const isSnow = effect === "snow";
+    const isSnow = activeEffect === "snow";
     const isMobile = width < 640;
-    const baseCount = effect === "rain" ? 45 : effect === "crescent-stars" ? 24 : isSnow ? 42 : 32;
+    const baseCount = activeEffect === "rain" ? 44 : activeEffect === "crescent-stars" ? 26 : isSnow ? 42 : 30;
     const count = isMobile ? Math.ceil(baseCount * 0.55) : baseCount;
     const bucketWidth = 6;
     let snowBank: number[] = isSnow ? new Array(Math.ceil(width / bucketWidth) + 2).fill(0) : [];
+    const splashes: Splash[] = [];
     let lastClearedAt = performance.now();
     let lastFrameAt = performance.now();
-    const SNOWMAN_INTERVAL_MS = 75_000; // ~1m 15s between highway sweeps
+    const SNOWMAN_INTERVAL_MS = 75_000;
     const snowman = { active: false, x: -45, speedPxPerSec: 42, phase: 0 };
 
     const makeParticle = (randomY: boolean): Particle => {
       const tone = palette[Math.floor(Math.random() * palette.length)] || "203, 213, 225";
-      if (effect === "rain") {
+      if (activeEffect === "rain") {
         return {
           x: Math.random() * width,
           y: randomY ? Math.random() * height : -20,
-          vx: -1.2,
-          vy: 9 + Math.random() * 5,
+          vx: -1.1,
+          vy: 8.5 + Math.random() * 4.5,
           size: 10 + Math.random() * 10,
-          alpha: 0.1 + Math.random() * 0.12,
+          alpha: 0.14 + Math.random() * 0.14,
           rotation: 0,
           vr: 0,
+          tilt: 0,
+          vtilt: 0,
           tone,
         };
       }
-      if (effect === "embers") {
+      if (activeEffect === "embers") {
         return {
           x: Math.random() * width,
           y: randomY ? Math.random() * height : height + 10,
-          vx: (Math.random() - 0.5) * 0.6,
-          vy: -(0.5 + Math.random() * 1.1),
-          size: 1.5 + Math.random() * 2.5,
-          alpha: 0.16 + Math.random() * 0.2,
+          vx: (Math.random() - 0.5) * 0.55,
+          vy: -(0.55 + Math.random() * 1.05),
+          size: 1.8 + Math.random() * 2.4,
+          alpha: 0.2 + Math.random() * 0.24,
           rotation: 0,
           vr: 0,
+          tilt: 0,
+          vtilt: 0,
           tone,
         };
       }
-      if (effect === "crescent-stars") {
+      if (activeEffect === "crescent-stars") {
+        const isCrescent = Math.random() < 0.22;
         return {
           x: Math.random() * width,
           y: Math.random() * height,
           vx: (Math.random() - 0.5) * 0.15,
-          vy: -0.1 - Math.random() * 0.2,
-          size: 1.5 + Math.random() * 2.2,
-          alpha: 0.15 + Math.random() * 0.25,
+          vy: -0.12 - Math.random() * 0.2,
+          size: isCrescent ? 6 + Math.random() * 4 : 2.2 + Math.random() * 2.6,
+          alpha: 0.22 + Math.random() * 0.28,
           rotation: Math.random() * Math.PI * 2,
-          vr: 0.01,
+          vr: 0.008,
+          tilt: 0,
+          vtilt: 0,
           tone,
+          kind: isCrescent ? "crescent" : "star",
         };
       }
-      // snow, confetti, petals, leaves
       return {
         x: Math.random() * width,
         y: randomY ? Math.random() * height : -12,
         vx: (Math.random() - 0.5) * 0.65,
-        vy: isSnow ? 0.55 + Math.random() * 0.95 : 0.8 + Math.random() * 1.1,
-        size: isSnow ? 4.5 + Math.random() * 4.5 : 3 + Math.random() * 3.5,
-        alpha: isSnow ? 0.28 + Math.random() * 0.25 : 0.14 + Math.random() * 0.22,
+        vy: isSnow ? 0.55 + Math.random() * 0.95 : 0.75 + Math.random() * 1.05,
+        size: isSnow ? 4.5 + Math.random() * 4.5 : activeEffect === "confetti" ? 4.5 + Math.random() * 3.5 : 4 + Math.random() * 4,
+        alpha: isSnow ? 0.28 + Math.random() * 0.24 : 0.22 + Math.random() * 0.24,
         rotation: Math.random() * Math.PI * 2,
-        vr: (Math.random() - 0.5) * 0.025,
+        vr: (Math.random() - 0.5) * 0.028,
+        tilt: Math.random() * Math.PI * 2,
+        vtilt: 0.04 + Math.random() * 0.05,
         tone,
       };
     };
@@ -299,25 +360,31 @@ export function SeasonalAmbiance() {
         p.x += p.vx;
         p.y += p.vy;
         p.rotation += p.vr;
+        p.tilt += p.vtilt;
 
-        if (effect === "embers" && p.y < -15) {
+        if (activeEffect === "embers" && p.y < -15) {
           particles[i] = makeParticle(false);
           continue;
-        } else if (effect === "crescent-stars" && p.y < -15) {
+        } else if (activeEffect === "crescent-stars" && p.y < -15) {
           p.y = height + 10;
           p.x = Math.random() * width;
+        } else if (activeEffect === "rain" && p.y > height - 4) {
+          if (splashes.length < 18) {
+            splashes.push({ x: p.x, y: height - 3, radius: 1.5, alpha: 0.32, tone: p.tone });
+          }
+          particles[i] = makeParticle(false);
+          continue;
         } else if (isSnow) {
           const bIdx = Math.max(0, Math.min(snowBank.length - 1, Math.floor(p.x / bucketWidth)));
           const groundLimit = height - 2 - (snowBank[bIdx] || 0);
           if (p.y >= groundLimit) {
-            // Deposit snow onto bottom drift (capped at 20px high)
             snowBank[bIdx] = Math.min(20, (snowBank[bIdx] || 0) + 0.85);
             if (bIdx > 0) snowBank[bIdx - 1] = Math.min(20, (snowBank[bIdx - 1] || 0) + 0.35);
             if (bIdx + 1 < snowBank.length) snowBank[bIdx + 1] = Math.min(20, (snowBank[bIdx + 1] || 0) + 0.35);
             particles[i] = makeParticle(false);
             continue;
           }
-        } else if (effect !== "embers" && effect !== "crescent-stars" && p.y > height + 20) {
+        } else if (activeEffect !== "embers" && activeEffect !== "crescent-stars" && p.y > height + 20) {
           particles[i] = makeParticle(false);
           continue;
         }
@@ -329,45 +396,70 @@ export function SeasonalAmbiance() {
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rotation);
 
-        if (effect === "rain") {
+        if (activeEffect === "rain") {
           ctx.strokeStyle = `rgba(${p.tone}, ${p.alpha})`;
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(0, 0);
           ctx.lineTo(p.vx * 1.4, p.size);
           ctx.stroke();
-        } else if (effect === "snow") {
+        } else if (activeEffect === "snow") {
           const snowTone = isDark ? p.tone : "100, 116, 139";
           drawSnowflake(ctx, p.size, snowTone, p.alpha);
-        } else if (effect === "embers") {
+        } else if (activeEffect === "embers") {
           ctx.fillStyle = `rgba(${p.tone}, ${p.alpha})`;
           ctx.beginPath();
           ctx.arc(0, 0, p.size, 0, Math.PI * 2);
           ctx.fill();
-        } else if (effect === "crescent-stars") {
+        } else if (activeEffect === "crescent-stars") {
           const twinkle = p.alpha * (0.65 + 0.35 * Math.sin(p.rotation * 3));
-          ctx.fillStyle = `rgba(${p.tone}, ${twinkle})`;
-          ctx.beginPath();
-          ctx.moveTo(0, -p.size);
-          ctx.lineTo(p.size * 0.35, -p.size * 0.35);
-          ctx.lineTo(p.size, 0);
-          ctx.lineTo(p.size * 0.35, p.size * 0.35);
-          ctx.lineTo(0, p.size);
-          ctx.lineTo(-p.size * 0.35, p.size * 0.35);
-          ctx.lineTo(-p.size, 0);
-          ctx.lineTo(-p.size * 0.35, -p.size * 0.35);
-          ctx.closePath();
-          ctx.fill();
+          if (p.kind === "crescent") {
+            drawCrescent(ctx, p.size, p.tone, twinkle);
+          } else {
+            ctx.fillStyle = `rgba(${p.tone}, ${twinkle})`;
+            ctx.beginPath();
+            ctx.moveTo(0, -p.size);
+            ctx.lineTo(p.size * 0.35, -p.size * 0.35);
+            ctx.lineTo(p.size, 0);
+            ctx.lineTo(p.size * 0.35, p.size * 0.35);
+            ctx.lineTo(0, p.size);
+            ctx.lineTo(-p.size * 0.35, p.size * 0.35);
+            ctx.lineTo(-p.size, 0);
+            ctx.lineTo(-p.size * 0.35, -p.size * 0.35);
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else if (activeEffect === "petals") {
+          drawPetal(ctx, p.size, p.tone, p.alpha);
+        } else if (activeEffect === "leaves") {
+          drawLeaf(ctx, p.size, p.tone, p.alpha);
         } else {
-          // confetti, petals, leaves
+          // confetti 3D tumbling ribbon
+          const ribbonW = Math.max(1.2, Math.abs(Math.cos(p.tilt)) * p.size);
           ctx.fillStyle = `rgba(${p.tone}, ${p.alpha})`;
-          ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+          ctx.fillRect(-ribbonW / 2, -p.size / 3, ribbonW, p.size * 0.55);
         }
 
         ctx.restore();
       }
 
-      // Render bottom snow drift + snowman highway sweeper
+      // Rain splash ripples
+      for (let s = splashes.length - 1; s >= 0; s--) {
+        const sp = splashes[s];
+        sp.radius += 0.45;
+        sp.alpha -= 0.018;
+        if (sp.alpha <= 0) {
+          splashes.splice(s, 1);
+          continue;
+        }
+        ctx.strokeStyle = `rgba(${sp.tone}, ${sp.alpha})`;
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.ellipse(sp.x, sp.y, sp.radius * 1.6, sp.radius * 0.55, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Snow drift + snowman highway sweeper
       if (isSnow && snowBank.length > 1) {
         ctx.fillStyle = isDark ? "rgba(226, 232, 240, 0.28)" : "rgba(203, 213, 225, 0.55)";
         ctx.beginPath();
@@ -384,7 +476,6 @@ export function SeasonalAmbiance() {
           snowman.phase += dt * 3.2;
           const glideOffset = Math.sin(snowman.phase) * 0.4;
 
-          // Clear snowbank behind the plow blade like a highway sweeper
           const plowEdgeX = snowman.x + 24;
           const plowBucket = Math.floor(plowEdgeX / bucketWidth);
           for (let b = Math.max(0, plowBucket - 12); b <= Math.min(snowBank.length - 1, plowBucket); b++) {
@@ -419,35 +510,81 @@ export function SeasonalAmbiance() {
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [season, muted]);
+  }, [activeEffect, muted]);
 
-  if (!season || season.effect === "none") return null;
+  if (activeEffect === "none" && !overrideEffect) return null;
 
   return (
     <>
-      {!muted && (
+      {!muted && activeEffect !== "none" && (
         <canvas
           ref={canvasRef}
           aria-hidden="true"
           className="fixed inset-0 pointer-events-none z-10"
         />
       )}
-      {season.label && (
-        <button
-          type="button"
-          onClick={() => {
-            const next = !muted;
-            setMuted(next);
-            try {
-              localStorage.setItem("nexpulse_ambient_muted", next ? "1" : "0");
-            } catch {}
-          }}
-          title={muted ? `Enable ${season.label} ambient effect` : `Pause ${season.label} ambient effect`}
-          className="fixed bottom-4 left-4 z-30 hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-ui border border-border bg-card/80 backdrop-blur-sm text-[11px] font-mono text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-        >
-          <span>{season.label}</span>
-          <span className="text-muted-foreground/60">{muted ? "· off" : "· on"}</span>
-        </button>
+      {activeLabel && (
+        <div className="fixed bottom-4 left-4 z-30 hidden sm:block">
+          {menuOpen && (
+            <div className="mb-2 w-44 rounded-lg border border-border bg-card/95 backdrop-blur-sm shadow-lg p-1.5 space-y-0.5 np-modal-in">
+              {AMBIENT_OPTIONS.map((opt) => {
+                const selected =
+                  opt.id === "auto" ? overrideEffect === null && !muted : overrideEffect === opt.id && !muted;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      if (opt.id === "auto") {
+                        setOverrideEffect(null);
+                        setMuted(false);
+                        try {
+                          localStorage.removeItem("nexpulse_ambient_override");
+                          localStorage.setItem("nexpulse_ambient_muted", "0");
+                        } catch {}
+                      } else {
+                        setOverrideEffect(opt.id as AmbientEffect);
+                        setMuted(false);
+                        try {
+                          localStorage.setItem("nexpulse_ambient_override", opt.id);
+                          localStorage.setItem("nexpulse_ambient_muted", "0");
+                        } catch {}
+                      }
+                      setMenuOpen(false);
+                    }}
+                    className={`w-full text-left px-2.5 py-1.5 rounded text-[11px] font-mono transition-colors cursor-pointer ${
+                      selected ? "bg-muted text-foreground font-medium" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => {
+                  setMuted(true);
+                  setMenuOpen(false);
+                  try {
+                    localStorage.setItem("nexpulse_ambient_muted", "1");
+                  } catch {}
+                }}
+                className="w-full text-left px-2.5 py-1.5 rounded text-[11px] font-mono text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer border-t border-border mt-1 pt-1.5"
+              >
+                Pause effects
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            title="Switch or pause seasonal ambiance"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-ui border border-border bg-card/85 backdrop-blur-sm text-[11px] font-mono text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+          >
+            <span>{activeLabel}</span>
+            <span className="text-muted-foreground/60">{muted ? "· off" : "· on"}</span>
+          </button>
+        </div>
       )}
     </>
   );

@@ -336,8 +336,37 @@
   50%      { transform: scaleY(1); }
 }
 
+@keyframes np-packet-flow {
+  from { stroke-dashoffset: 48; }
+  to   { stroke-dashoffset: 0; }
+}
+
+@keyframes np-stroke-draw {
+  from { stroke-dashoffset: 32; }
+  to   { stroke-dashoffset: 0; }
+}
+
+@keyframes np-modal-in {
+  from { opacity: 0; transform: scale(0.97) translate3d(0, 8px, 0); }
+  to   { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+}
+
 .np-animate-in {
   animation: np-fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.np-modal-in {
+  animation: np-modal-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.np-packet-flow {
+  stroke-dasharray: 6 10;
+  animation: np-packet-flow 1.8s linear infinite;
+}
+
+.np-stroke-draw {
+  stroke-dasharray: 32;
+  animation: np-stroke-draw 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .np-ping-ring {

@@ -14,12 +14,14 @@ interface PricingModalProps {
 
 export function PricingModal({ isOpen, onClose, currentPlan = "FREE" }: PricingModalProps) {
   const [loadingPlan, setLoadingPlan] = React.useState<string | null>(null);
+  const [checkoutReady, setCheckoutReady] = React.useState<string | null>(null);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
 
   if (!isOpen) return null;
 
   const handleUpgrade = async (planId: string) => {
     setLoadingPlan(planId);
+    setCheckoutReady(null);
     setErrorMessage(null);
 
     try {
@@ -33,7 +35,10 @@ export function PricingModal({ isOpen, onClose, currentPlan = "FREE" }: PricingM
       const data = await res.json();
 
       if (res.ok && data.url) {
-        window.location.href = data.url;
+        setCheckoutReady(planId);
+        setTimeout(() => {
+          window.location.href = data.url;
+        }, 380);
       } else {
         setErrorMessage(
           data.message || "Billing checkout is currently awaiting store configuration. Please contact sales."
@@ -53,7 +58,7 @@ export function PricingModal({ isOpen, onClose, currentPlan = "FREE" }: PricingM
       className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
     >
       <div
-        className="relative w-full max-w-5xl bg-card rounded-lg border border-border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="np-modal-in relative w-full max-w-5xl bg-card rounded-lg border border-border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -87,6 +92,41 @@ export function PricingModal({ isOpen, onClose, currentPlan = "FREE" }: PricingM
             </p>
           </div>
 
+          {(loadingPlan || checkoutReady) && (
+            <div className="p-3.5 rounded-lg border border-border bg-muted/40 flex items-center justify-between gap-4 relative overflow-hidden np-shimmer-line">
+              <div className="flex items-center gap-3 relative z-10">
+                {checkoutReady ? (
+                  <svg className="h-5 w-5 text-status-up shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.75" opacity="0.3" />
+                    <path
+                      d="M8 12.5L10.8 15.2L16.5 9.5"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="np-stroke-draw"
+                    />
+                  </svg>
+                ) : (
+                  <svg className="h-5 w-5 text-foreground animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.75" opacity="0.2" />
+                    <path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  </svg>
+                )}
+                <div className="text-xs">
+                  <p className="font-medium text-foreground">
+                    {checkoutReady
+                      ? `Checkout session ready for ${checkoutReady}`
+                      : `Securing encrypted checkout for ${loadingPlan}…`}
+                  </p>
+                  <p className="text-[11px] font-mono text-muted-foreground">
+                    {checkoutReady ? "Redirecting to payment provider…" : "Verifying plan & generating LemonSqueezy session"}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {errorMessage && (
             <div className="p-3 bg-rose-500/10 border border-rose-500/20 text-rose-500 rounded text-xs flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -111,7 +151,7 @@ export function PricingModal({ isOpen, onClose, currentPlan = "FREE" }: PricingM
                 <div 
                   key={key}
                   className={cn(
-                    "p-5 rounded-lg border bg-card flex flex-col justify-between transition-colors",
+                    "p-5 rounded-lg border bg-card flex flex-col justify-between np-card-interactive",
                     isPro ? "border-foreground shadow-sm" : "border-border hover:border-foreground/30"
                   )}
                 >
