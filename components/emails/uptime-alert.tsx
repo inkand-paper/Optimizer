@@ -30,7 +30,7 @@ export const UptimeAlertEmail = ({
 }: UptimeAlertEmailProps) => (
   <Html>
     <Head />
-    <Preview>{status === 'UP' ? '✅ RECOVERED' : '🚨 ALERT'}: {name} is {status}</Preview>
+    <Preview>{status === 'UP' ? 'RECOVERED' : 'ALERT'}: {name} is {status}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Section style={header}>

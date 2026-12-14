@@ -306,9 +306,9 @@ export function CoreMotionStage({ className }: { className?: string }) {
   }, []);
 
   return (
-    <div
+    <figure
       className={cn(
-        "relative overflow-hidden rounded-card border border-border bg-[#0B0D11] shadow-sm",
+        "relative overflow-hidden rounded-card border border-border bg-[#0A0C0F] shadow-sm",
         className
       )}
     >
@@ -320,11 +320,15 @@ export function CoreMotionStage({ className }: { className?: string }) {
         playsInline
         preload="metadata"
         poster="/motion/nexpulse-core-poster.webp"
-        className="w-full aspect-video object-cover block"
-        aria-label="NexPulse 3D edge infrastructure core animation"
+        className="w-full aspect-video object-cover block [mask-image:radial-gradient(ellipse_at_center,black_72%,transparent_100%)]"
+        aria-label="Illustration of NexPulse edge infrastructure core"
       >
         <source src="/motion/nexpulse-core.mp4" type="video/mp4" />
       </video>
-    </div>
+      <figcaption className="px-3 py-1.5 border-t border-white/10 text-[11px] font-mono text-zinc-400 flex items-center justify-between">
+        <span>Edge core</span>
+        <span>Illustration</span>
+      </figcaption>
+    </figure>
   );
 }

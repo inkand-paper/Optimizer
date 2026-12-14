@@ -26,7 +26,7 @@ export const PulseAlertEmail = ({
 }: PulseAlertEmailProps) => (
   <Html>
     <Head />
-    <Preview>⚡ Optimization Processed: {value}</Preview>
+    <Preview>NexPulse: Revalidation signal for {value}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Section style={header}>

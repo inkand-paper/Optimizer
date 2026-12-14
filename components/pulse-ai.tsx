@@ -24,6 +24,12 @@ export function ConsoleAssistant() {
   const scrollRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
+    const onOpen = () => setIsOpen(true);
+    window.addEventListener("nexpulse-open-assistant", onOpen);
+    return () => window.removeEventListener("nexpulse-open-assistant", onOpen);
+  }, []);
+
+  React.useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
@@ -67,13 +73,12 @@ export function ConsoleAssistant() {
 
   return (
     <>
-      {/* Floating Button */}
+      {/* Floating Button (Desktop only; mobile uses top bar trigger) */}
       <button
         onClick={() => setIsOpen(!isOpen)}
         aria-label={isOpen ? "Close Console Assistant" : "Open Console Assistant"}
         className={cn(
-          "fixed bottom-24 md:bottom-6 right-6 h-12 w-12 rounded-full z-[90] items-center justify-center transition-all duration-200 shadow-lg cursor-pointer bg-primary text-primary-foreground border border-border group",
-          isOpen ? "hidden md:flex" : "flex",
+          "hidden md:flex fixed bottom-6 right-6 h-12 w-12 rounded-full z-[90] items-center justify-center transition-all duration-200 shadow-lg cursor-pointer bg-primary text-primary-foreground border border-border group",
           isOpen ? "rotate-90 scale-95" : "hover:scale-105 active:scale-95"
         )}
       >

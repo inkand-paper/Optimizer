@@ -6,7 +6,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { ThemeToggle } from "./theme-toggle";
 import { Button } from "./ui-elements";
 import { BrandIcon } from "./brand-icon";
-import { Menu, X, BookOpen, LayoutDashboard, LogIn, LogOut, UserPlus, User, HelpCircle } from "lucide-react";
+import { Menu, X, BookOpen, LayoutDashboard, LogIn, LogOut, UserPlus, User, HelpCircle, Terminal } from "lucide-react";
 
 export function Navbar() {
   const router = useRouter();
@@ -82,7 +82,16 @@ export function Navbar() {
         </nav>
 
         {/* Mobile toggle */}
-        <div className="flex md:hidden items-center gap-2">
+        <div className="flex md:hidden items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("nexpulse-open-assistant"))}
+            className="h-8 w-8 flex items-center justify-center rounded-ui text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            aria-label="Open Console Assistant"
+            title="Console Assistant"
+          >
+            <Terminal className="h-4 w-4" strokeWidth={1.5} />
+          </button>
           <ThemeToggle />
           <button
             onClick={() => setOpen(!open)}
