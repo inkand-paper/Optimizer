@@ -4,12 +4,12 @@ import { BrandIcon } from "@/components/brand-icon";
 import { PLAN_LIMITS } from "@/lib/plans";
 import { LandingFeatureShowcase } from "@/components/landing-feature-showcase";
 import {
-  AnimatedNumber,
   CoreMotionStage,
   HeroTelemetryConsole,
   Reveal,
   SpotlightCard,
 } from "@/components/motion-primitives";
+import { SeasonalAmbiance } from "@/components/seasonal-ambiance";
 import { ArrowRight, Check, Mail } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -31,11 +31,11 @@ const capabilities = [
     visual: "shimmer",
   },
   {
-    name: "Incident Runbooks",
-    detail: "Trace latency regressions to recent deployments and approve rollbacks with human-in-the-loop confirmation.",
+    name: "Incident Runbooks (Preview)",
+    detail: "Preview workspace for triaging sample latency incidents and recording resolution notes in your activity log.",
     href: "/dashboard?tab=autopilot",
     span: "lg:col-span-4",
-    tag: "Rollback control",
+    tag: "Preview · sample data",
     visual: "pulse",
   },
   {
@@ -55,8 +55,8 @@ const capabilities = [
     visual: "uptime",
   },
   {
-    name: "Cloud Resource Reclaimer & MCP",
-    detail: "Track idle volumes or stale replicas and query your monitors directly from Cursor or Claude Desktop via JSON-RPC 2.0.",
+    name: "Cloud Resource Reclaimer (Preview) & MCP",
+    detail: "Preview sample resource cleanup lists and query your real monitors from Cursor or Claude Desktop via JSON-RPC 2.0.",
     href: "/dashboard?tab=mcp",
     span: "lg:col-span-12",
     tag: "JSON-RPC 2.0",
@@ -71,9 +71,10 @@ export default function Home() {
 
       <main className="flex-1">
         {/* ── Hero (Asymmetric Engineering Layout) ── */}
-        <section className="relative pt-14 pb-16 md:pt-24 md:pb-20 border-b border-border/50 np-grid-bg">
-          <div className="max-w-6xl mx-auto px-4 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <Reveal className="lg:col-span-7 space-y-6">
+        <section className="relative overflow-hidden pt-14 pb-16 md:pt-24 md:pb-20 border-b border-border/50 np-grid-bg">
+          <SeasonalAmbiance />
+          <div className="relative z-10 max-w-6xl mx-auto px-4 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <Reveal className="lg:col-span-7 min-w-0 space-y-6">
               <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.025em] leading-[1.1] text-foreground">
                 Uptime checks, cache invalidation, and code audits in one console.
               </h1>
@@ -99,27 +100,27 @@ export default function Home() {
 
               <div className="pt-4 grid grid-cols-3 gap-4 max-w-lg border-t border-border/60">
                 <div>
-                  <p className="text-lg sm:text-xl font-bold font-mono text-foreground">
-                    <AnimatedNumber value={99.98} decimals={2} suffix="%" />
+                  <p className="text-sm sm:text-base font-semibold font-mono text-foreground">
+                    1–5 min
                   </p>
-                  <p className="text-[11px] text-muted-foreground">Check availability</p>
+                  <p className="text-[11px] text-muted-foreground">Probe intervals</p>
                 </div>
                 <div>
-                  <p className="text-lg sm:text-xl font-bold font-mono text-foreground">
-                    <AnimatedNumber value={38} prefix="<" suffix="ms" />
+                  <p className="text-sm sm:text-base font-semibold font-mono text-foreground">
+                    HTTPS + HMAC
                   </p>
-                  <p className="text-[11px] text-muted-foreground">Tag purge latency</p>
+                  <p className="text-[11px] text-muted-foreground">Signed webhooks</p>
                 </div>
                 <div>
-                  <p className="text-lg sm:text-xl font-bold font-mono text-foreground">
-                    <AnimatedNumber value={6} />
+                  <p className="text-sm sm:text-base font-semibold font-mono text-foreground">
+                    JSON-RPC 2.0
                   </p>
-                  <p className="text-[11px] text-muted-foreground">Integrated modules</p>
+                  <p className="text-[11px] text-muted-foreground">MCP server</p>
                 </div>
               </div>
             </Reveal>
 
-            <Reveal delayMs={90} className="lg:col-span-5 space-y-4">
+            <Reveal delayMs={90} className="lg:col-span-5 min-w-0 space-y-4">
               <CoreMotionStage />
               <HeroTelemetryConsole />
             </Reveal>
@@ -150,7 +151,7 @@ export default function Home() {
                         </span>
                       )}
                       {cap.visual === "badge" && (
-                        <span className="text-[11px] font-mono text-status-up">0 critical</span>
+                        <span className="text-[11px] font-mono text-muted-foreground">SSRF-guarded</span>
                       )}
                     </div>
 
@@ -164,10 +165,10 @@ export default function Home() {
                         {[55, 72, 64, 80, 70, 92, 66, 78, 84, 74, 88, 95].map((h, bIdx) => (
                           <span
                             key={bIdx}
-                            className="flex-1 rounded-t bg-foreground/20 origin-bottom"
+                            className="flex-1 rounded-t bg-foreground/20 origin-bottom np-bar-wave"
                             style={{
                               height: `${h}%`,
-                              animation: `np-bar-wave 2.6s ease-in-out ${bIdx * 90}ms infinite`,
+                              animationDelay: `${bIdx * 90}ms`,
                             }}
                           />
                         ))}

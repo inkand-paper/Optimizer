@@ -155,24 +155,24 @@ const CONSOLE_TABS = [
     id: "purge",
     label: "Edge Purge",
     endpoint: "POST /api/revalidate",
-    command: `curl -X POST https://app.nexpulse.dev/api/revalidate \\\n  -H "Authorization: Bearer opt_live_..." \\\n  -H "Content-Type: application/json" \\\n  -d '{"tag": "catalog"}'`,
-    response: `{\n  "success": true,\n  "revalidated": { "type": "tag", "value": "catalog" },\n  "latencyMs": 38\n}`,
+    command: `curl -X POST https://your-app.vercel.app/api/revalidate \\\n  -H "Authorization: Bearer opt_live_..." \\\n  -H "Content-Type: application/json" \\\n  -d '{"tag": "catalog"}'`,
+    response: `{\n  "success": true,\n  "delivery": "webhook",\n  "revalidated": { "type": "tag", "value": "catalog" }\n}`,
     bars: [34, 48, 39, 52, 36, 44, 38, 41, 35, 38],
   },
   {
     id: "probe",
     label: "Uptime Probe",
     endpoint: "GET /api/monitors",
-    command: `curl https://app.nexpulse.dev/api/monitors \\\n  -H "Authorization: Bearer opt_live_..."`,
-    response: `{\n  "status": "UP",\n  "httpCode": 200,\n  "tlsDaysRemaining": 74,\n  "p95Ms": 42\n}`,
+    command: `curl https://your-app.vercel.app/api/monitors \\\n  -H "Authorization: Bearer opt_live_..."`,
+    response: `{\n  "monitors": [\n    { "name": "API Gateway", "status": "UP" }\n  ]\n}`,
     bars: [44, 42, 46, 41, 43, 40, 45, 42, 39, 42],
   },
   {
     id: "audit",
     label: "PR Guard",
     endpoint: "POST /api/code-review",
-    command: `curl -X POST https://app.nexpulse.dev/api/code-review \\\n  -H "Authorization: Bearer opt_live_..." \\\n  -d '{"repo": "acme/web", "pr": 142}'`,
-    response: `{\n  "score": 96,\n  "ssrfGuard": "pass",\n  "findings": 0,\n  "cached": true\n}`,
+    command: `curl -X POST https://your-app.vercel.app/api/code-review \\\n  -H "Authorization: Bearer opt_live_..." \\\n  -d '{"repo": "acme/web", "pr": 142}'`,
+    response: `{\n  "success": true,\n  "status": "completed",\n  "cached": true\n}`,
     bars: [72, 84, 88, 91, 90, 94, 93, 95, 96, 96],
   },
 ] as const;
@@ -264,10 +264,10 @@ export function HeroTelemetryConsole() {
             {tab.bars.map((val, idx) => (
               <span
                 key={idx}
-                className="w-1.5 rounded-t bg-foreground/70 origin-bottom"
+                className="w-1.5 rounded-t bg-foreground/70 origin-bottom np-bar-wave"
                 style={{
                   height: `${Math.max(25, Math.min(100, val))}%`,
-                  animation: `np-bar-wave 2.4s ease-in-out ${idx * 110}ms infinite`,
+                  animationDelay: `${idx * 110}ms`,
                 }}
               />
             ))}

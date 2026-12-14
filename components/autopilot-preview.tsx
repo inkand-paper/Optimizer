@@ -152,14 +152,14 @@ export function AutopilotPreview() {
         </div>
 
         <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-          <span className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-status-up" />
-            Active policy: <strong className="text-foreground capitalize">{mode === "autopilot" ? "Automated Runbook" : mode === "recommend" ? "Interactive Triage" : "Telemetry Monitor"}</strong>
+            <span className="flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-status-warn" />
+            Preview, sample data · <strong className="text-foreground capitalize">{mode === "autopilot" ? "Automated Runbook" : mode === "recommend" ? "Interactive Triage" : "Telemetry Monitor"}</strong>
           </span>
           <span className="text-[11px]">
-            {mode === "observe" && "Passively records anomalies and tracks culprit commits without modifying services."}
-            {mode === "recommend" && "Correlates root causes and proposes rollback runbooks requiring 1-click engineer approval."}
-            {mode === "autopilot" && "Automatically executes pre-approved zero-downtime rollbacks when confidence exceeds 80%."}
+            {mode === "observe" && "Sample incident log view; does not connect to external infrastructure."}
+            {mode === "recommend" && "Sample incident triage view; actions update database status only."}
+            {mode === "autopilot" && "Preview policy label; actions update sample database rows only."}
           </span>
         </div>
       </Card>
@@ -300,9 +300,9 @@ export function AutopilotPreview() {
                   {executing ? (
                     <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                   ) : activeIncident.status === "REMEDIATED" ? (
-                    <><Check className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} /> Remediation applied</>
+                    <><Check className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} /> Marked resolved (preview)</>
                   ) : (
-                    <><RotateCcw className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} /> Apply remediation</>
+                    <><RotateCcw className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.5} /> Mark resolved (preview)</>
                   )}
                 </Button>
               )}

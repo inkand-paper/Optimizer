@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidateTag, revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import crypto from 'crypto';
 
@@ -8,10 +7,13 @@ import { dispatchWebhook } from '@/lib/webhooks';
 import { sendPulseAlert } from '@/lib/mail';
 import { PLAN_LIMITS, PlanType } from '@/lib/plans';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { safeFetch, validateSafeUrl } from '@/lib/ssrf';
 
 async function processRevalidation(
   tag: string | undefined,
   path: string | undefined,
+  targetUrl: string | undefined,
+  targetSecret: string | undefined,
   currentUserId: string | undefined,
   dbKey: { user?: { email: string | null; name: string | null } } | null,
   startTime: number
@@ -33,78 +35,83 @@ async function processRevalidation(
       timestamp: new Date().toISOString()
     });
   }
-  
-  if (tag) {
-    
-    revalidateTag(tag, 'max');
-    
-    if (currentUserId) {
-      await logActivity({
-        type: 'REVALIDATE',
-        action: `Tag Revalidation: ${tag}`,
-        status: 'SUCCESS',
-        userId: currentUserId,
-        details: { tag, durationMs: Date.now() - startTime }
-      });
-      await dispatchWebhook(currentUserId, 'REVALIDATE_SUCCESS', { type: 'tag', value: tag });
+
+  let delivery: 'target_url' | 'webhook' = 'webhook';
+  let targetStatus: number | undefined;
+  let targetOk: boolean | undefined;
+
+  if (targetUrl) {
+    const unsafeReason = await validateSafeUrl(targetUrl);
+    if (unsafeReason) {
+      return NextResponse.json(
+        { error: 'Bad Request', message: `Unsafe targetUrl: ${unsafeReason}` },
+        { status: 400 }
+      );
     }
 
-    if (dbKey?.user?.email) {
-      console.log(`[EMAIL] Attempting to send Pulse alert to: ${dbKey.user.email}`);
-      await sendPulseAlert({
-        email: dbKey.user.email,
-        userName: dbKey.user.name || 'Developer',
-        type: 'tag',
-        value: tag
-      })
-      .then(res => console.log(`[EMAIL] Status: ${res.success ? '✅ Sent' : '❌ Failed'}`))
-      .catch(err => console.error(`[EMAIL] Fatal Error:`, err));
-    } else {
-      console.warn(`[EMAIL] Skip: No email found for user associated with this key.`);
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (targetSecret) {
+      headers['Authorization'] = `Bearer ${targetSecret}`;
     }
 
-    return NextResponse.json({
-      success: true,
-      revalidated: { type: 'tag', value: tag },
-      timestamp: new Date().toISOString()
+    const targetRes = await safeFetch(targetUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(tag ? { tag } : { path }),
+      timeoutMs: 8000,
     });
-  } 
-  else if (path) {
-    revalidatePath(path); 
-    
-    if (currentUserId) {
-      await logActivity({
-        type: 'REVALIDATE',
-        action: `Path Revalidation: ${path}`,
-        status: 'SUCCESS',
-        userId: currentUserId,
-        details: { path, durationMs: Date.now() - startTime }
-      });
-      await dispatchWebhook(currentUserId, 'REVALIDATE_SUCCESS', { type: 'path', value: path });
-    }
+    delivery = 'target_url';
+    targetStatus = targetRes.status;
+    targetOk = targetRes.ok;
 
-    if (dbKey?.user?.email) {
-      console.log(`[EMAIL] Attempting to send Pulse alert to: ${dbKey.user.email}`);
-      await sendPulseAlert({
-        email: dbKey.user.email,
-        userName: dbKey.user.name || 'Developer',
-        type: 'path',
-        value: path
-      })
-      .then(res => console.log(`[EMAIL] Status: ${res.success ? '✅ Sent' : '❌ Failed'}`))
-      .catch(err => console.error(`[EMAIL] Fatal Error:`, err));
-    } else {
-      console.warn(`[EMAIL] Skip: No email found for user associated with this key.`);
+    if (!targetRes.ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          delivery,
+          targetStatus,
+          message: `Target endpoint responded with HTTP ${targetStatus}.`,
+          timestamp: new Date().toISOString(),
+        },
+        { status: 502 }
+      );
     }
-
-    return NextResponse.json({
-      success: true,
-      revalidated: { type: 'path', value: path },
-      timestamp: new Date().toISOString()
-    });
   }
-  
-  return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+
+  const kind = tag ? 'tag' : 'path';
+  const value = (tag || path)!;
+
+  if (currentUserId) {
+    await logActivity({
+      type: 'REVALIDATE',
+      action: `${kind === 'tag' ? 'Tag' : 'Path'} Revalidation (${delivery}): ${value}`,
+      status: 'SUCCESS',
+      userId: currentUserId,
+      details: { [kind]: value, delivery, targetStatus, durationMs: Date.now() - startTime }
+    });
+    await dispatchWebhook(currentUserId, 'REVALIDATE_SUCCESS', { type: kind, value, delivery });
+  }
+
+  if (dbKey?.user?.email) {
+    await sendPulseAlert({
+      email: dbKey.user.email,
+      userName: dbKey.user.name || 'Developer',
+      type: kind,
+      value
+    }).catch((err) => console.error('[EMAIL] Pulse alert error:', err));
+  }
+
+  return NextResponse.json({
+    success: true,
+    delivery,
+    ...(targetStatus !== undefined ? { targetStatus, targetOk } : {}),
+    revalidated: { type: kind, value },
+    message:
+      delivery === 'target_url'
+        ? `Remote target revalidation succeeded (HTTP ${targetStatus}).`
+        : 'Revalidation webhook dispatched to subscribed endpoints.',
+    timestamp: new Date().toISOString()
+  });
 }
 
 export async function POST(request: NextRequest) {
@@ -113,7 +120,7 @@ export async function POST(request: NextRequest) {
   
   try {
     const body = await request.json();
-    const { secret, path, tag, email } = body;
+    const { secret, path, tag, email, targetUrl, targetSecret } = body;
 
     // Basic input validation on tag/path
     if (tag !== undefined && (typeof tag !== 'string' || tag.length === 0 || tag.length > 128)) {
@@ -139,7 +146,15 @@ export async function POST(request: NextRequest) {
         currentUserId = adminUser?.id;
         const dbKey = adminUser ? { user: adminUser } : null;
         
-        return await processRevalidation(tag, path, currentUserId, dbKey, startTime);
+        return await processRevalidation(
+          tag,
+          path,
+          typeof targetUrl === 'string' ? targetUrl : undefined,
+          typeof targetSecret === 'string' ? targetSecret : undefined,
+          currentUserId,
+          dbKey,
+          startTime
+        );
       }
     }
 
@@ -192,13 +207,21 @@ export async function POST(request: NextRequest) {
       if (!canRevalidate) {
         return NextResponse.json({
           error: 'Forbidden',
-          message: 'Edge Cache Purge is a Business tier feature. Please upgrade your plan to enable remote revalidation.',
+          message: 'Edge Cache Purge requires a Pro or Business plan.',
           timestamp: new Date().toISOString()
         }, { status: 403 });
       }
     }
     
-    return await processRevalidation(tag, path, currentUserId, dbKey, startTime);
+    return await processRevalidation(
+      tag,
+      path,
+      typeof targetUrl === 'string' ? targetUrl : undefined,
+      typeof targetSecret === 'string' ? targetSecret : undefined,
+      currentUserId,
+      dbKey,
+      startTime
+    );
     
   } catch (error) {
     console.error('❌ Revalidation error:', error);

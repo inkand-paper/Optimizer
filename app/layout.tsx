@@ -6,7 +6,6 @@ import { ThemeProvider } from "@/components/theme-provider";
 
 import { InfrastructureProvider } from "@/components/infrastructure-provider";
 import { PulseAI } from "@/components/pulse-ai";
-import { SeasonalAmbiance } from "@/components/seasonal-ambiance";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -55,7 +54,6 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <InfrastructureProvider />
-          <SeasonalAmbiance />
           {children}
           <PulseAI />
         </ThemeProvider>

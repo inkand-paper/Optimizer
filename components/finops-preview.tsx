@@ -69,7 +69,7 @@ export function FinOpsPreview({ mode = "cost" }: FinOpsPreviewProps) {
       if (res.ok) {
         setZombies((prev) => prev.filter((z) => z.id !== zombie.id));
         setTotalMonthlyWaste((prev) => Math.max(0, prev - zombie.costMonthly));
-        setToastMessage(`Recovered $${zombie.costMonthly}/mo by terminating ${zombie.name}`);
+        setToastMessage(`Dismissed ${zombie.name} in preview (sample data — no cloud provider modified).`);
         setTimeout(() => setToastMessage(null), 4000);
       }
     } catch (err) {
@@ -94,8 +94,8 @@ export function FinOpsPreview({ mode = "cost" }: FinOpsPreviewProps) {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-base font-bold tracking-tight">Cost Intelligence & Spend Optimization</h2>
-                  <span className="bg-muted text-foreground text-[10px] font-mono px-2 py-0.5 rounded border border-border">Beta</span>
+                  <h2 className="text-base font-bold tracking-tight">Cost Intelligence</h2>
+                  <span className="bg-muted text-foreground text-[10px] font-mono px-2 py-0.5 rounded border border-border">Preview, sample data</span>
                 </div>
                 <p className="text-[12px] text-muted-foreground mt-0.5">
                   Cloud provider spend breakdown, PR cost impact, and savings forecast.
@@ -236,10 +236,10 @@ export function FinOpsPreview({ mode = "cost" }: FinOpsPreviewProps) {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-bold tracking-tight">Cloud Resource Reclaimer</h2>
-                <span className="bg-status-warn/10 text-status-warn text-[10px] font-mono px-2 py-0.5 rounded border border-status-warn/20">Active Scanner</span>
+                <span className="bg-status-warn/10 text-status-warn text-[10px] font-mono px-2 py-0.5 rounded border border-status-warn/20">Preview, sample data</span>
               </div>
               <p className="text-[12px] text-muted-foreground mt-0.5">
-                Audit abandoned, orphaned, and idle cloud resources across your connected accounts and reclaim budget in one click.
+                Preview workspace using sample resource records. Dismissing an item updates database state only and does not modify external cloud providers.
               </p>
             </div>
           </div>
@@ -268,7 +268,7 @@ export function FinOpsPreview({ mode = "cost" }: FinOpsPreviewProps) {
               Detected Idle & Abandoned Resources
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Clicking &quot;Clean Up&quot; safely deprovisions the target cloud resource and updates your budget immediately.
+              Clicking &quot;Dismiss sample&quot; removes the sample record from this preview list.
             </p>
           </div>
           {!loading && zombies.length > 0 && (
@@ -318,7 +318,7 @@ export function FinOpsPreview({ mode = "cost" }: FinOpsPreviewProps) {
                     variant="outline"
                     className="h-8 text-xs font-medium text-status-down border border-status-down/30 hover:bg-status-down/10"
                   >
-                    {cleaningId === z.id ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : "Clean Up"}
+                    {cleaningId === z.id ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : "Dismiss sample"}
                   </Button>
                 </div>
               </div>

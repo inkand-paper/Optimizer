@@ -3,10 +3,10 @@ import crypto from "crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { runFullAudit } from "@/core/analyzer";
-import { revalidateTag } from "next/cache";
 import { validateSafeUrl } from "@/lib/ssrf";
 import { PLAN_LIMITS, PlanType } from "@/lib/plans";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { dispatchWebhook } from "@/lib/webhooks";
 
 // MCP (Model Context Protocol) API Endpoint Specification v1.0
 // Enables AI Agents (Claude Desktop, Cursor, Custom Agents) to inspect and operate NexPulse telemetry.
@@ -243,7 +243,7 @@ export async function POST(req: NextRequest) {
           }
           const tag = tagParsed.data;
 
-          (revalidateTag as unknown as (t: string) => void)(tag);
+          await dispatchWebhook(user.id, "REVALIDATE_SUCCESS", { type: "tag", value: tag, delivery: "webhook" });
           return NextResponse.json({
             jsonrpc: "2.0",
             id,
@@ -251,7 +251,13 @@ export async function POST(req: NextRequest) {
               content: [
                 {
                   type: "text",
-                  text: JSON.stringify({ success: true, revalidatedTag: tag, timestamp: new Date().toISOString() }),
+                  text: JSON.stringify({
+                    success: true,
+                    delivery: "webhook",
+                    tag,
+                    message: "Revalidation webhook dispatched to subscribed endpoints.",
+                    timestamp: new Date().toISOString(),
+                  }),
                 },
               ],
             },

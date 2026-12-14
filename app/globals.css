@@ -1,91 +1,77 @@
-@import "@fontsource/plus-jakarta-sans/400.css";
-@import "@fontsource/plus-jakarta-sans/500.css";
-@import "@fontsource/plus-jakarta-sans/600.css";
-@import "@fontsource/plus-jakarta-sans/700.css";
-@import "@fontsource/jetbrains-mono/400.css";
-@import "@fontsource/jetbrains-mono/500.css";
-@import "@fontsource/jetbrains-mono/600.css";
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ─── NexPulse Elevated Developer Platform Design System ─── */
+/* ─── NexPulse Precision Design System (Geist + Graded Neutrals) ─── */
 :root {
-  /* Page Canvas & Surfaces (Light mode: Crisp, subtle daylight paper) */
-  --background:         248 249 252; /* #F8F9FC */
-  --foreground:         15 20 28;    /* #0F141C - Deep obsidian ink */
+  --background:         246 245 242; /* #F6F5F2 */
+  --foreground:         20 23 28;    /* #14171C */
   --card:               255 255 255; /* #FFFFFF */
-  --card-foreground:    15 20 28;
-  --surface-raised:     241 243 248; /* #F1F3F8 */
-  --border:             226 230 240; /* #E2E6F0 */
-  --border-strong:      203 210 224; /* #CBD2E0 */
-  --input:              241 243 248;
-  --ring:               15 20 28;
-  --muted:              241 243 248;
-  --muted-foreground:   100 112 133; /* #647085 */
-  --primary:            15 20 28;
+  --card-foreground:    20 23 28;
+  --surface-raised:     239 237 233; /* #EFEDE9 */
+  --border:             227 224 218; /* #E3E0DA */
+  --border-strong:      205 201 193;
+  --input:              239 237 233;
+  --ring:               20 23 28;
+  --muted:              239 237 233;
+  --muted-foreground:   92 99 111;   /* #5C636F */
+  --primary:            20 23 28;
   --primary-foreground: 255 255 255;
-  --secondary:          241 243 248;
-  --secondary-foreground: 15 20 28;
-  --destructive:        225 29 72;   /* #E11D48 - Crimson rose */
+  --secondary:          239 237 233;
+  --secondary-foreground: 20 23 28;
+  --destructive:        198 40 69;   /* #C62845 */
   --destructive-foreground: 255 255 255;
 
-  /* Functional Status Colors (Calibrated precision telemetry) */
-  --status-up:          16 149 89;   /* #109559 - Emerald */
-  --status-down:        225 29 72;   /* #E11D48 - Rose */
-  --status-warn:        217 119 6;   /* #D97706 - Amber */
+  --status-up:          14 124 79;   /* #0E7C4F */
+  --status-down:        198 40 69;   /* #C62845 */
+  --status-warn:        166 95 0;    /* #A65F00 */
 
-  /* Backward Compatibility Aliases */
-  --np-teal:            16 149 89;
-  --np-crimson:         225 29 72;
-  --np-amber:           217 119 6;
-  --np-ink:             15 20 28;
+  --np-teal:            14 124 79;
+  --np-crimson:         198 40 69;
+  --np-amber:           166 95 0;
+  --np-ink:             20 23 28;
   --np-vellum:          255 255 255;
-  --np-obsidian:        24 29 38;
+  --np-obsidian:        24 28 35;
   --np-steel:           48 56 70;
-  --np-slate:           100 112 133;
+  --np-slate:           92 99 111;
 
   --radius-card: 8px;
   --radius-ui:   6px;
-  --font-sans:   'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono:   'JetBrains Mono', monospace;
+  --font-sans:   var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono:   var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .dark {
-  /* Page Canvas & Surfaces (Dark mode: Deep midnight obsidian, calm depth) */
-  --background:         11 13 17;    /* #0B0D11 - Midnight obsidian */
-  --foreground:         243 245 249; /* #F3F5F9 - Crisp eye-comfort white */
-  --card:               17 20 27;    /* #11141B - Elevated panel */
-  --card-foreground:    243 245 249;
-  --surface-raised:     24 29 38;    /* #181D26 - Tactile interaction layer */
-  --border:             34 40 52;    /* #222834 - Soft structured boundary */
-  --border-strong:      51 60 77;    /* #333C4D - Focused edge */
-  --input:              20 24 32;
-  --ring:               243 245 249;
-  --muted:              20 24 32;    /* #141820 */
-  --muted-foreground:   140 149 166; /* #8C95A6 - Legible warm slate */
-  --primary:            243 245 249;
-  --primary-foreground: 11 13 17;
-  --secondary:          24 29 38;
-  --secondary-foreground: 243 245 249;
-  --destructive:        244 63 94;   /* #F43F5E - Rose 500 */
-  --destructive-foreground: 11 13 17;
+  --background:         10 12 15;    /* #0A0C0F */
+  --foreground:         236 235 231; /* #ECEBE7 */
+  --card:               17 20 25;    /* #111419 */
+  --card-foreground:    236 235 231;
+  --surface-raised:     24 28 35;    /* #181C23 */
+  --border:             35 41 51;    /* #232933 */
+  --border-strong:      53 62 77;
+  --input:              24 28 35;
+  --ring:               236 235 231;
+  --muted:              24 28 35;
+  --muted-foreground:   148 155 168; /* #949BA8 */
+  --primary:            236 235 231;
+  --primary-foreground: 10 12 15;
+  --secondary:          24 28 35;
+  --secondary-foreground: 236 235 231;
+  --destructive:        240 85 106;  /* #F0556A */
+  --destructive-foreground: 10 12 15;
 
-  /* Functional Status Colors (Dark mode precision telemetry) */
-  --status-up:          34 197 94;   /* #22C55E - Steady emerald */
-  --status-down:        244 63 94;   /* #F43F5E - Precision rose */
-  --status-warn:        245 158 11;  /* #F59E0B - Amber alert */
+  --status-up:          63 207 142;  /* #3FCF8E */
+  --status-down:        240 85 106;  /* #F0556A */
+  --status-warn:        232 163 61;  /* #E8A33D */
 
-  /* Backward Compatibility Aliases */
-  --np-teal:            34 197 94;
-  --np-crimson:         244 63 94;
-  --np-amber:           245 158 11;
-  --np-ink:             243 245 249;
-  --np-vellum:          17 20 27;
-  --np-obsidian:        11 13 17;
-  --np-steel:           24 29 38;
-  --np-slate:           140 149 166;
+  --np-teal:            63 207 142;
+  --np-crimson:         240 85 106;
+  --np-amber:           232 163 61;
+  --np-ink:             236 235 231;
+  --np-vellum:          17 20 25;
+  --np-obsidian:        10 12 15;
+  --np-steel:           24 28 35;
+  --np-slate:           148 155 168;
 }
 
 /* Dark overrides for semantic component styles */
@@ -407,10 +393,18 @@
   }
 }
 
+.np-bar-wave {
+  animation: np-bar-wave 2.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .np-slide-up,
   .np-animate-in,
   .np-ping-ring,
+  .np-bar-wave,
+  .np-packet-flow,
+  .np-stroke-draw,
+  .np-modal-in,
   .np-shimmer-line::after {
     animation: none !important;
     transform: none !important;

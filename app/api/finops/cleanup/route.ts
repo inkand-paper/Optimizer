@@ -25,25 +25,27 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Record cleanup in activity log for auditability
+    // Record sample-data dismissal in activity log
     await prisma.activityLog.create({
       data: {
         userId,
         type: "FINOPS_CLEANUP",
-        action: `Terminated ${provider || "Cloud"} Zombie Resource: ${resourceName}`,
+        action: `Dismissed sample ${provider || "Cloud"} resource: ${resourceName}`,
         status: "SUCCESS",
         details: {
           resourceId,
           resourceName,
           provider,
-          costSavedMonthly: costMonthly,
+          estimatedMonthlyCost: costMonthly,
+          previewSample: true,
         },
       },
     });
 
     return NextResponse.json({
       success: true,
-      message: `Successfully terminated ${resourceName}. Recovered $${costMonthly}/mo in cloud spend.`,
+      preview: true,
+      message: `Dismissed ${resourceName} in preview (sample data — no cloud provider was modified).`,
       costSavedMonthly: costMonthly,
     });
   } catch (error) {

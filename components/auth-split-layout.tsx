@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { BrandIcon } from "./brand-icon";
 import { CoreMotionStage } from "./motion-primitives";
+import { SeasonalAmbiance } from "./seasonal-ambiance";
 
 export function AuthSplitLayout({
   children,
@@ -17,6 +18,7 @@ export function AuthSplitLayout({
       {/* ─── LEFT PANEL ─── */}
       <div className="hidden lg:flex lg:w-1/2 bg-[#09090B] text-zinc-100 flex-col justify-between p-12 xl:p-16 border-r border-border/40 relative overflow-hidden select-none">
         <div className="absolute inset-0 np-grid-bg opacity-30 pointer-events-none" />
+        <SeasonalAmbiance />
 
         <div className="relative z-10 flex items-center">
           <Link href="/" className="flex items-center gap-2.5 group">

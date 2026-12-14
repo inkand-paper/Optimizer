@@ -98,19 +98,18 @@ export async function PATCH(req: NextRequest) {
       where: { id: incidentId, userId },
       data: {
         status: status || "REMEDIATED",
-        actionTaken: actionTaken || "Remediation executed automatically",
+        actionTaken: actionTaken || "Marked resolved in preview (sample data)",
         remediatedAt: new Date(),
       },
     });
 
-    // Create ActivityLog entry for operational transparency
     await prisma.activityLog.create({
       data: {
         userId,
         type: "AUTOPILOT_REMEDIATE",
-        action: actionTaken || "Executed incident fix",
+        action: actionTaken || "Marked sample incident resolved (preview)",
         status: "SUCCESS",
-        details: { incidentId, actionTaken },
+        details: { incidentId, actionTaken, previewSample: true },
       },
     });
 

@@ -16,11 +16,15 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  // Hard blocker: strictly require localhost
+  // Hard blocker: strictly require local loopback request (not LAN/spoofed Host)
   const host = req.headers.get("host") || "";
-  const isLocalhost = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
-  if (!isLocalhost) {
-    return NextResponse.json({ error: "Dev login restricted to localhost" }, { status: 403 });
+  const urlHost = req.nextUrl.hostname;
+  const forwardedFor = req.headers.get("x-forwarded-for");
+  const isLocalHostHeader = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
+  const isLocalUrlHost = urlHost === "localhost" || urlHost === "127.0.0.1";
+  const isLoopbackForwarded = !forwardedFor || /^(127\.0\.0\.1|::1)$/.test(forwardedFor.split(",")[0].trim());
+  if (!isLocalHostHeader || !isLocalUrlHost || !isLoopbackForwarded) {
+    return NextResponse.json({ error: "Dev login restricted to local loopback" }, { status: 403 });
   }
 
   try {
