@@ -211,8 +211,9 @@ export function SeasonalAmbiance() {
     const bucketWidth = 6;
     let snowBank: number[] = isSnow ? new Array(Math.ceil(width / bucketWidth) + 2).fill(0) : [];
     let lastClearedAt = performance.now();
+    let lastFrameAt = performance.now();
     const SNOWMAN_INTERVAL_MS = 75_000; // ~1m 15s between highway sweeps
-    const snowman = { active: false, x: -45, speed: 2.35, phase: 0 };
+    const snowman = { active: false, x: -45, speedPxPerSec: 42, phase: 0 };
 
     const makeParticle = (randomY: boolean): Particle => {
       const tone = palette[Math.floor(Math.random() * palette.length)] || "203, 213, 225";
@@ -274,6 +275,8 @@ export function SeasonalAmbiance() {
 
     const tick = () => {
       const now = performance.now();
+      const dt = Math.min((now - lastFrameAt) / 1000, 0.05);
+      lastFrameAt = now;
       const isDark = document.documentElement.classList.contains("dark");
       ctx.clearRect(0, 0, width, height);
 
@@ -375,9 +378,9 @@ export function SeasonalAmbiance() {
         ctx.fill();
 
         if (snowman.active) {
-          snowman.x += snowman.speed;
-          snowman.phase += 0.16;
-          const bob = Math.abs(Math.sin(snowman.phase)) * -2.2;
+          snowman.x += snowman.speedPxPerSec * dt;
+          snowman.phase += dt * 3.2;
+          const glideOffset = Math.sin(snowman.phase) * 0.4;
 
           // Clear snowbank behind the plow blade like a highway sweeper
           const plowEdgeX = snowman.x + 24;
@@ -386,7 +389,7 @@ export function SeasonalAmbiance() {
             snowBank[b] = 0;
           }
 
-          drawSnowman(ctx, snowman.x, height, bob, isDark);
+          drawSnowman(ctx, snowman.x, height, glideOffset, isDark);
 
           if (snowman.x > width + 55) {
             snowman.active = false;
