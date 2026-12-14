@@ -306,11 +306,88 @@
 .np-scroll::-webkit-scrollbar-track { background: transparent; }
 .np-scroll::-webkit-scrollbar-thumb { background: rgb(var(--muted-foreground)); border-radius: 99px; }
 
-/* Subtle entrance */
+/* Subtle entrance & GPU-composited animation system */
 .np-slide-up {
   animation: np-slide-up 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 @keyframes np-slide-up {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: translateY(0);   }
+  from { opacity: 0; transform: translate3d(0, 4px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0);   }
+}
+
+@keyframes np-fade-up {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes np-shimmer-sweep {
+  from { transform: translate3d(-100%, 0, 0); }
+  to   { transform: translate3d(220%, 0, 0); }
+}
+
+@keyframes np-ping-ring {
+  0%   { transform: scale(0.9); opacity: 0.75; }
+  80%  { transform: scale(2.1); opacity: 0; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+@keyframes np-bar-wave {
+  0%, 100% { transform: scaleY(0.55); }
+  50%      { transform: scaleY(1); }
+}
+
+.np-animate-in {
+  animation: np-fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.np-ping-ring {
+  animation: np-ping-ring 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.np-shimmer-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.22), transparent);
+  animation: np-shimmer-sweep 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Smooth GPU-friendly accordion */
+.np-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.np-accordion[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.np-accordion-inner {
+  overflow: hidden;
+}
+
+/* Desktop-only hover lift (no sticky hover on mobile touch screens) */
+@media (hover: hover) and (pointer: fine) {
+  .np-card-interactive {
+    transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), border-color 220ms ease, box-shadow 220ms ease;
+  }
+  .np-card-interactive:hover {
+    transform: translate3d(0, -2px, 0);
+    border-color: rgb(var(--border-strong));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .np-slide-up,
+  .np-animate-in,
+  .np-ping-ring,
+  .np-shimmer-line::after {
+    animation: none !important;
+    transform: none !important;
+  }
+  .np-accordion,
+  .np-card-interactive {
+    transition: none !important;
+  }
 }

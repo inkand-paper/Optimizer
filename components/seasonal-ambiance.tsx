@@ -207,7 +207,9 @@ export function SeasonalAmbiance() {
     window.addEventListener("resize", resize);
 
     const isSnow = effect === "snow";
-    const count = effect === "rain" ? 45 : effect === "crescent-stars" ? 24 : isSnow ? 42 : 32;
+    const isMobile = width < 640;
+    const baseCount = effect === "rain" ? 45 : effect === "crescent-stars" ? 24 : isSnow ? 42 : 32;
+    const count = isMobile ? Math.ceil(baseCount * 0.55) : baseCount;
     const bucketWidth = 6;
     let snowBank: number[] = isSnow ? new Array(Math.ceil(width / bucketWidth) + 2).fill(0) : [];
     let lastClearedAt = performance.now();
@@ -401,10 +403,21 @@ export function SeasonalAmbiance() {
       rafId = requestAnimationFrame(tick);
     };
 
+    const onVisibility = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(rafId);
+      } else {
+        lastFrameAt = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
     rafId = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [season, muted]);
 

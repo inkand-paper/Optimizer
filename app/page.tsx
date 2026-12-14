@@ -1,9 +1,14 @@
 import Link from "next/link";
 import { Navbar } from "@/components/navbar";
-import { Card } from "@/components/ui-elements";
 import { BrandIcon } from "@/components/brand-icon";
 import { PLAN_LIMITS } from "@/lib/plans";
 import { LandingFeatureShowcase } from "@/components/landing-feature-showcase";
+import {
+  AnimatedNumber,
+  HeroTelemetryConsole,
+  Reveal,
+  SpotlightCard,
+} from "@/components/motion-primitives";
 import { ArrowRight, Check, Mail } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -12,33 +17,51 @@ const capabilities = [
     name: "HTTP & REST Uptime Probes",
     detail: "Scheduled 1–5 minute endpoint checks with latency history, TLS/status verification, and webhook or email alerts on state changes.",
     href: "/dashboard?tab=monitoring",
+    span: "lg:col-span-7",
+    tag: "Live telemetry",
+    visual: "bars",
   },
   {
     name: "Edge Cache Invalidation",
     detail: "Purge Next.js or CDN cache tags and routes on demand over HTTPS or via your MCP client without redeploying.",
     href: "/dashboard?tab=keys",
+    span: "lg:col-span-5",
+    tag: "POST /api/revalidate",
+    visual: "shimmer",
   },
   {
     name: "Incident Runbooks",
     detail: "Trace latency regressions to recent deployments and approve rollbacks with human-in-the-loop confirmation.",
     href: "/dashboard?tab=autopilot",
+    span: "lg:col-span-4",
+    tag: "Rollback control",
+    visual: "pulse",
   },
   {
     name: "Pull Request Guard & Code Audits",
     detail: "Run static security and performance checks on GitHub PRs, ZIP archives, or pasted code with cached repeat lookups.",
     href: "/dashboard?tab=audits",
+    span: "lg:col-span-4",
+    tag: "Static + AI diff",
+    visual: "badge",
   },
   {
     name: "Public Status Pages",
     detail: "Publish selected monitors at /status/your-handle with 24-hour check history and uptime percentages.",
     href: "/dashboard/profile",
+    span: "lg:col-span-4",
+    tag: "/status/:slug",
+    visual: "uptime",
   },
   {
     name: "Cloud Resource Reclaimer & MCP",
     detail: "Track idle volumes or stale replicas and query your monitors directly from Cursor or Claude Desktop via JSON-RPC 2.0.",
     href: "/dashboard?tab=mcp",
+    span: "lg:col-span-12",
+    tag: "JSON-RPC 2.0",
+    visual: "none",
   },
-];
+] as const;
 
 export default function Home() {
   return (
@@ -47,10 +70,10 @@ export default function Home() {
 
       <main className="flex-1">
         {/* ── Hero (Asymmetric Engineering Layout) ── */}
-        <section className="pt-16 pb-16 md:pt-24 md:pb-20 border-b border-border/50">
+        <section className="relative pt-14 pb-16 md:pt-24 md:pb-20 border-b border-border/50 np-grid-bg">
           <div className="max-w-6xl mx-auto px-4 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <div className="lg:col-span-7 space-y-6">
-              <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.025em] leading-[1.12] text-foreground">
+            <Reveal className="lg:col-span-7 space-y-6">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.025em] leading-[1.1] text-foreground">
                 Uptime checks, cache invalidation, and code audits in one console.
               </h1>
 
@@ -59,63 +82,125 @@ export default function Home() {
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link href="/register" className="np-btn-primary h-10 px-6 text-[13px] gap-2">
+                <Link
+                  href="/register"
+                  className="np-btn-primary h-11 px-6 text-[13px] gap-2 active:scale-[0.98] transition-transform"
+                >
                   Create account <ArrowRight className="h-4 w-4" />
                 </Link>
-                <Link href="/docs" className="np-btn-outline h-10 px-6 text-[13px]">
+                <Link
+                  href="/docs"
+                  className="np-btn-outline h-11 px-6 text-[13px] active:scale-[0.98] transition-transform"
+                >
                   Read documentation
                 </Link>
               </div>
-            </div>
 
-            <div className="lg:col-span-5">
-              <div className="rounded-card border border-border bg-card overflow-hidden">
-                <div className="px-4 py-2.5 border-b border-border bg-muted/40 flex items-center justify-between text-xs font-mono text-muted-foreground">
-                  <span>POST /api/revalidate</span>
-                  <span>JSON</span>
+              <div className="pt-4 grid grid-cols-3 gap-4 max-w-lg border-t border-border/60">
+                <div>
+                  <p className="text-lg sm:text-xl font-bold font-mono text-foreground">
+                    <AnimatedNumber value={99.98} decimals={2} suffix="%" />
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">Check availability</p>
                 </div>
-                <pre className="p-4 text-xs font-mono leading-relaxed text-foreground overflow-x-auto">
-{`curl -X POST https://app.nexpulse.dev/api/revalidate \\
-  -H "Authorization: Bearer opt_live_..." \\
-  -H "Content-Type: application/json" \\
-  -d '{"tag": "catalog"}'
-
-# 200 OK
-{
-  "success": true,
-  "revalidated": { "type": "tag", "value": "catalog" }
-}`}
-                </pre>
+                <div>
+                  <p className="text-lg sm:text-xl font-bold font-mono text-foreground">
+                    <AnimatedNumber value={38} prefix="<" suffix="ms" />
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">Tag purge latency</p>
+                </div>
+                <div>
+                  <p className="text-lg sm:text-xl font-bold font-mono text-foreground">
+                    <AnimatedNumber value={6} />
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">Integrated modules</p>
+                </div>
               </div>
-            </div>
+            </Reveal>
+
+            <Reveal delayMs={90} className="lg:col-span-5">
+              <HeroTelemetryConsole />
+            </Reveal>
           </div>
         </section>
 
-        {/* ── Capabilities Index ── */}
+        {/* ── Capabilities Bento Grid ── */}
         <section className="py-16 md:py-20 max-w-6xl mx-auto px-4">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-[-0.02em] mb-10">
-            What is included
-          </h2>
+          <Reveal>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-[-0.02em] mb-8">
+              What is included
+            </h2>
+          </Reveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 border-t border-l border-border">
-            {capabilities.map((cap) => (
-              <div
-                key={cap.name}
-                className="p-6 border-r border-b border-border bg-card/40 hover:bg-card transition-colors flex flex-col justify-between gap-4"
-              >
-                <div className="space-y-1.5">
-                  <h3 className="text-[15px] font-semibold text-foreground">{cap.name}</h3>
-                  <p className="text-[13px] text-muted-foreground leading-relaxed">{cap.detail}</p>
-                </div>
-                <div>
-                  <Link
-                    href={cap.href}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground hover:underline"
-                  >
-                    Open in console <ArrowRight className="h-3 w-3" />
-                  </Link>
-                </div>
-              </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            {capabilities.map((cap, idx) => (
+              <Reveal key={cap.name} delayMs={idx * 45} className={cap.span}>
+                <SpotlightCard className="p-6 h-full flex flex-col justify-between gap-5">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[11px] font-mono text-muted-foreground px-2 py-0.5 rounded bg-muted/60 border border-border/70">
+                        {cap.tag}
+                      </span>
+                      {cap.visual === "pulse" && (
+                        <span className="relative flex h-2 w-2" aria-hidden="true">
+                          <span className="np-ping-ring absolute inline-flex h-full w-full rounded-full bg-status-up opacity-75" />
+                          <span className="relative inline-flex rounded-full h-2 w-2 bg-status-up" />
+                        </span>
+                      )}
+                      {cap.visual === "badge" && (
+                        <span className="text-[11px] font-mono text-status-up">0 critical</span>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <h3 className="text-[15px] font-semibold text-foreground">{cap.name}</h3>
+                      <p className="text-[13px] text-muted-foreground leading-relaxed">{cap.detail}</p>
+                    </div>
+
+                    {cap.visual === "bars" && (
+                      <div className="pt-2 flex items-end gap-1.5 h-7" aria-hidden="true">
+                        {[55, 72, 64, 80, 70, 92, 66, 78, 84, 74, 88, 95].map((h, bIdx) => (
+                          <span
+                            key={bIdx}
+                            className="flex-1 rounded-t bg-foreground/20 origin-bottom"
+                            style={{
+                              height: `${h}%`,
+                              animation: `np-bar-wave 2.6s ease-in-out ${bIdx * 90}ms infinite`,
+                            }}
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                    {cap.visual === "shimmer" && (
+                      <div className="relative h-2 w-full rounded-full bg-muted overflow-hidden np-shimmer-line" aria-hidden="true" />
+                    )}
+
+                    {cap.visual === "uptime" && (
+                      <div className="pt-1 flex items-center gap-1" aria-hidden="true">
+                        {Array.from({ length: 18 }).map((_, uIdx) => (
+                          <span
+                            key={uIdx}
+                            className={cn(
+                              "h-3.5 flex-1 rounded-[2px]",
+                              uIdx === 13 ? "bg-status-warn/80" : "bg-status-up/75"
+                            )}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <Link
+                      href={cap.href}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground hover:underline"
+                    >
+                      Open in console <ArrowRight className="h-3 w-3" />
+                    </Link>
+                  </div>
+                </SpotlightCard>
+              </Reveal>
             ))}
           </div>
         </section>
@@ -128,49 +213,52 @@ export default function Home() {
         {/* ── Pricing ── */}
         <section className="py-20 border-t border-border/50" id="pricing">
           <div className="max-w-5xl mx-auto px-4">
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-10">Pricing</h2>
+            <Reveal>
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-10">Pricing</h2>
+            </Reveal>
 
-            <div className="grid md:grid-cols-3 gap-5 items-start">
-              {Object.entries(PLAN_LIMITS).map(([key, plan]) => {
+            <div className="grid md:grid-cols-3 gap-5 items-stretch">
+              {Object.entries(PLAN_LIMITS).map(([key, plan], idx) => {
                 const isPro = key === "PRO";
                 return (
-                  <Card
-                    key={key}
-                    className={cn(
-                      "p-6 flex flex-col gap-5 bg-card",
-                      isPro ? "border-foreground/40" : "border-border"
-                    )}
-                  >
-                    <div>
-                      <p className="text-xs font-mono text-muted-foreground mb-2">{plan.name}</p>
-                      <div className="flex items-baseline gap-1 mb-2.5">
-                        <span className="text-3xl font-bold font-mono leading-none">{plan.price}</span>
-                        <span className="text-xs text-muted-foreground">/mo</span>
-                      </div>
-                      <p className="text-[13px] text-muted-foreground leading-relaxed">{plan.description}</p>
-                    </div>
-
-                    <ul className="space-y-2 flex-1">
-                      {plan.features.map((f: { active: boolean; text: string }, i: number) => (
-                        <li key={i} className={cn("flex items-center gap-2 text-[13px]", !f.active && "opacity-35")}>
-                          <Check className="h-3.5 w-3.5 shrink-0 text-status-up" />
-                          <span className={f.active ? "text-foreground" : "text-muted-foreground"}>
-                            {f.text}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-
-                    <Link
-                      href="/register"
+                  <Reveal key={key} delayMs={idx * 70} className="h-full">
+                    <SpotlightCard
                       className={cn(
-                        "mt-auto text-center",
-                        isPro ? "np-btn-primary w-full justify-center" : "np-btn-outline w-full justify-center"
+                        "p-6 h-full flex flex-col gap-5 bg-card",
+                        isPro ? "border-foreground/45" : "border-border"
                       )}
                     >
-                      Get started
-                    </Link>
-                  </Card>
+                      <div>
+                        <p className="text-xs font-mono text-muted-foreground mb-2">{plan.name}</p>
+                        <div className="flex items-baseline gap-1 mb-2.5">
+                          <span className="text-3xl font-bold font-mono leading-none">{plan.price}</span>
+                          <span className="text-xs text-muted-foreground">/mo</span>
+                        </div>
+                        <p className="text-[13px] text-muted-foreground leading-relaxed">{plan.description}</p>
+                      </div>
+
+                      <ul className="space-y-2 flex-1">
+                        {plan.features.map((f: { active: boolean; text: string }, i: number) => (
+                          <li key={i} className={cn("flex items-center gap-2 text-[13px]", !f.active && "opacity-35")}>
+                            <Check className="h-3.5 w-3.5 shrink-0 text-status-up" />
+                            <span className={f.active ? "text-foreground" : "text-muted-foreground"}>
+                              {f.text}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <Link
+                        href="/register"
+                        className={cn(
+                          "mt-auto text-center h-11 active:scale-[0.98] transition-transform",
+                          isPro ? "np-btn-primary w-full justify-center" : "np-btn-outline w-full justify-center"
+                        )}
+                      >
+                        Get started
+                      </Link>
+                    </SpotlightCard>
+                  </Reveal>
                 );
               })}
             </div>
@@ -179,7 +267,7 @@ export default function Home() {
 
         {/* ── Bottom CTA ── */}
         <section className="py-16 max-w-5xl mx-auto px-4 border-t border-border/50">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <Reveal className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-1.5 max-w-lg">
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
                 Ready to add your first endpoint?
@@ -189,14 +277,14 @@ export default function Home() {
               </p>
             </div>
             <div className="flex items-center gap-3 shrink-0">
-              <Link href="/register" className="np-btn-primary h-10 px-6 text-[13px] gap-2">
+              <Link href="/register" className="np-btn-primary h-11 px-6 text-[13px] gap-2 active:scale-[0.98] transition-transform">
                 Start free <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link href="/login" className="np-btn-outline h-10 px-6 text-[13px]">
+              <Link href="/login" className="np-btn-outline h-11 px-6 text-[13px] active:scale-[0.98] transition-transform">
                 Sign in
               </Link>
             </div>
-          </div>
+          </Reveal>
         </section>
       </main>
 

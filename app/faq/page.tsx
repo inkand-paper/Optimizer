@@ -115,16 +115,15 @@ function FaqItem({ q, a }: { q: string; a: string }) {
         />
       </button>
 
-      <div
-        className="overflow-hidden transition-all duration-300 ease-in-out"
-        style={{ maxHeight: open ? "500px" : "0px", opacity: open ? 1 : 0 }}
-      >
-        <div className="pb-5 pr-8">
-          {a.split("\n\n").map((para, i) => (
-            <p key={i} className="text-[13px] text-muted-foreground leading-relaxed mb-2 last:mb-0 whitespace-pre-line">
-              {para}
-            </p>
-          ))}
+      <div className="np-accordion" data-open={open ? "true" : "false"}>
+        <div className="np-accordion-inner">
+          <div className="pb-5 pr-8">
+            {a.split("\n\n").map((para, i) => (
+              <p key={i} className="text-[13px] text-muted-foreground leading-relaxed mb-2 last:mb-0 whitespace-pre-line">
+                {para}
+              </p>
+            ))}
+          </div>
         </div>
       </div>
     </div>
