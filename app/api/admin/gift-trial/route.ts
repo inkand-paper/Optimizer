@@ -1,26 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { getTokenFromRequest } from '@/lib/auth';
+import { requireAdmin } from '@/lib/admin-auth';
 
-async function ensureAdmin(req: NextRequest) {
-  const token = await getTokenFromRequest(req);
-  if (!token || token.role !== 'ADMIN') return null;
-  return token;
-}
+const giftTrialPostSchema = z.object({
+  userId: z.string().uuid(),
+  plan: z.enum(['PRO', 'BUSINESS']),
+  days: z.number().int().min(1).max(3650).optional(),
+  permanent: z.boolean().optional(),
+  reason: z.string().trim().max(250).optional().nullable(),
+});
+
+const giftTrialDeleteSchema = z.object({
+  userId: z.string().uuid(),
+});
 
 // POST /api/admin/gift-trial — gift a plan to a user
 export async function POST(req: NextRequest) {
-  const token = await ensureAdmin(req);
+  const token = await requireAdmin(req);
   if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    const { userId, plan, days, permanent, reason } = await req.json();
-
-    if (!userId) return NextResponse.json({ error: 'userId is required' }, { status: 400 });
-    if (!plan || !['PRO', 'BUSINESS'].includes(plan)) {
-      return NextResponse.json({ error: 'plan must be PRO or BUSINESS' }, { status: 400 });
+    const body = await req.json();
+    const parsed = giftTrialPostSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid input' }, { status: 400 });
     }
-    if (!permanent && (!days || days < 1)) {
+    const { userId, plan, days, permanent, reason } = parsed.data;
+    if (!permanent && !days) {
       return NextResponse.json({ error: 'days must be at least 1 unless permanent' }, { status: 400 });
     }
 
@@ -33,7 +40,7 @@ export async function POST(req: NextRequest) {
     // If user already has a gifted trial, remove it first
     await prisma.giftedTrial.deleteMany({ where: { userId } });
 
-    const expiresAt = permanent ? null : new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+    const expiresAt = permanent ? null : new Date(Date.now() + (days as number) * 24 * 60 * 60 * 1000);
 
     await prisma.$transaction([
       prisma.giftedTrial.create({
@@ -74,12 +81,16 @@ export async function POST(req: NextRequest) {
 
 // DELETE /api/admin/gift-trial — revoke a gifted plan
 export async function DELETE(req: NextRequest) {
-  const token = await ensureAdmin(req);
+  const token = await requireAdmin(req);
   if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    const { userId } = await req.json();
-    if (!userId) return NextResponse.json({ error: 'userId is required' }, { status: 400 });
+    const body = await req.json();
+    const parsed = giftTrialDeleteSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || 'userId is required' }, { status: 400 });
+    }
+    const { userId } = parsed.data;
 
     const gift = await prisma.giftedTrial.findUnique({ where: { userId } });
     if (!gift) return NextResponse.json({ error: 'No gifted trial found for this user' }, { status: 404 });

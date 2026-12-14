@@ -42,6 +42,10 @@ describe('validateSafeUrl — private IPs (should throw)', () => {
     ['::ffff:127.0.0.1', 'IPv4-mapped loopback'],
     ['::ffff:10.0.0.1', 'IPv4-mapped private 10.x'],
     ['::ffff:192.168.0.1', 'IPv4-mapped private 192.168.x'],
+    ['::ffff:7f00:1', 'IPv4-mapped hex loopback'],
+    ['100.64.0.1', 'CGNAT 100.64/10'],
+    ['0.0.0.1', 'unspecified 0.0.0.0/8'],
+    ['::', 'IPv6 unspecified'],
   ];
 
   privateIPs.forEach(([ip, label]) => {

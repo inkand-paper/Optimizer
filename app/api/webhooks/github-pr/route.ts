@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import crypto from "crypto";
 import { reviewCode } from "@/core/analyzer/code-review";
+import { safeFetch } from "@/lib/ssrf";
 
 function verifySignature(payload: string, signature: string, secret: string): boolean {
   try {
+    if (!secret || !signature) return false;
     const hmac = crypto.createHmac("sha256", secret);
     const digest = Buffer.from(`sha256=${hmac.update(payload).digest("hex")}`, "utf8");
     const sigBuffer = Buffer.from(signature, "utf8");
@@ -12,6 +14,18 @@ function verifySignature(payload: string, signature: string, secret: string): bo
       return false;
     }
     return crypto.timingSafeEqual(digest, sigBuffer);
+  } catch {
+    return false;
+  }
+}
+
+function isAllowedGitHubPatchUrl(urlStr: string): boolean {
+  try {
+    const u = new URL(urlStr);
+    return (
+      u.protocol === "https:" &&
+      (u.hostname === "github.com" || u.hostname === "api.github.com")
+    );
   } catch {
     return false;
   }
@@ -28,6 +42,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: "Ignored event type" }, { status: 200 });
     }
 
+    if (!signature) {
+      return NextResponse.json({ error: "Missing signature" }, { status: 401 });
+    }
+
     const payload = JSON.parse(rawBody);
     const action = payload.action;
 
@@ -37,25 +55,22 @@ export async function POST(req: NextRequest) {
     }
 
     const repoFullName = payload.repository?.full_name;
-    if (!repoFullName) {
+    if (!repoFullName || typeof repoFullName !== "string") {
       return NextResponse.json({ error: "Missing repository information" }, { status: 400 });
     }
 
-    // Look up active config for this repo
-    const config = await prisma.pRBotConfig.findFirst({
+    // Look up active configs for this repo and find the one whose HMAC secret matches
+    const configs = await prisma.pRBotConfig.findMany({
       where: { repoFullName, enabled: true },
-      include: { user: true },
+      include: { user: { select: { id: true } } },
     });
 
-    if (!config) {
-      return NextResponse.json({ error: "No active bot configuration found for this repository" }, { status: 404 });
-    }
+    const config = configs.find(
+      (c) => c.webhookSecret && verifySignature(rawBody, signature, c.webhookSecret)
+    );
 
-    // Strictly enforce signature verification if a secret is configured, or if a signature header was sent
-    if (config.webhookSecret || signature) {
-      if (!signature || !config.webhookSecret || !verifySignature(rawBody, signature, config.webhookSecret)) {
-        return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
-      }
+    if (!config) {
+      return NextResponse.json({ error: "Invalid signature or repository configuration" }, { status: 401 });
     }
 
     const prNumber = payload.pull_request?.number;
@@ -65,12 +80,16 @@ export async function POST(req: NextRequest) {
 
     console.log(`[PR_BOT] Received PR #${prNumber} for ${repoFullName}: "${prTitle}"`);
 
-    // Fetch PR diff content from GitHub
+    // Fetch PR diff content from GitHub (SSRF-safe & host-pinned)
     let codeContent = "";
-    if (patchUrl) {
-      const res = await fetch(patchUrl, { headers: { "User-Agent": "NexPulse-PR-Bot" } });
+    if (typeof patchUrl === "string" && isAllowedGitHubPatchUrl(patchUrl)) {
+      const res = await safeFetch(patchUrl, {
+        headers: { "User-Agent": "NexPulse-PR-Bot" },
+        timeoutMs: 8000,
+      });
       if (res.ok) {
-        codeContent = await res.text();
+        const text = await res.text();
+        codeContent = text.slice(0, 200_000);
       }
     }
 

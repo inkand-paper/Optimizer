@@ -495,7 +495,10 @@ export default function ProfilePage() {
                         onClick={async () => {
                           setSaving(true);
                           try {
-                            const res = await fetch("/api/auth/2fa/setup", { method: "POST" });
+                            const res = await fetch("/api/auth/2fa/setup", {
+                              method: "POST",
+                              credentials: "include",
+                            });
                             const data = await res.json();
                             if (data.qrCodeUrl) {
                               setMfaSetup({ isOpen: true, qrCode: data.qrCodeUrl, secret: data.secret });
@@ -546,12 +549,17 @@ export default function ProfilePage() {
                                 const res = await fetch("/api/auth/2fa/enable", {
                                   method: "POST",
                                   headers: { "Content-Type": "application/json" },
+                                  credentials: "include",
                                   body: JSON.stringify({ code: mfaCode }),
                                 });
                                 if (res.ok) {
                                   setMessage({ type: "success", text: "MFA active. Security level: Maximum." });
                                   setMfaSetup({ isOpen: false, qrCode: "", secret: "" });
-                                  if (user) setUser({ ...user, twoFactorEnabled: true });
+                                  if (user) {
+                                    const updated = { ...user, twoFactorEnabled: true };
+                                    setUser(updated);
+                                    try { localStorage.setItem("user", JSON.stringify(updated)); } catch {}
+                                  }
                                 } else {
                                   const d = await res.json();
                                   setMessage({ type: "error", text: d.error || "Invalid code." });

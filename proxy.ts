@@ -15,7 +15,12 @@ async function verifyJwtEdge(token: string): Promise<{ userId: string; role?: st
     if (parts.length !== 3) return null;
     const [headerB64, payloadB64, sigB64] = parts;
 
-    const secret = process.env.JWT_SECRET || 'dev_secret_only';
+    const secret =
+      process.env.JWT_SECRET ||
+      (process.env.NODE_ENV === 'production'
+        ? ''
+        : 'dev_secret_only_do_not_use_in_production');
+    if (!secret) return null;
     const encoder = new TextEncoder();
     const key = await crypto.subtle.importKey(
       'raw',
@@ -67,9 +72,9 @@ export async function proxy(req: NextRequest) {
   const host = req.headers.get('host');
   const authHeader = req.headers.get('authorization');
 
-  // ─── 0. AUTH BYPASS ────────────────────────────────────────────────────────
-  // We must NEVER interfere with OAuth handshakes or callbacks.
-  if (pathname.startsWith('/api/auth')) {
+  // ─── 0. OAUTH HANDSHAKE BYPASS ──────────────────────────────────────────────
+  // Never interfere with NextAuth OAuth callbacks/CSRF handshakes.
+  if (pathname.startsWith('/api/auth/callback') || pathname.startsWith('/api/auth/signin') || pathname.startsWith('/api/auth/csrf')) {
     return NextResponse.next();
   }
 
@@ -83,11 +88,27 @@ export async function proxy(req: NextRequest) {
 
   // CORS Origin Validation (In Production)
   if (process.env.NODE_ENV === 'production' && origin) {
+    let originHost = '';
+    let normalizedOrigin = '';
+    try {
+      const parsed = new URL(origin);
+      originHost = parsed.host;
+      normalizedOrigin = parsed.origin;
+    } catch {
+      return new NextResponse(
+        JSON.stringify({ error: 'CORS Security Error', message: 'Invalid origin header.' }),
+        { status: 403, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
     const allowedOrigin = (process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/$/, '');
-    const normalizedOrigin = origin.replace(/\/$/, '');
-    
-    if (normalizedOrigin !== allowedOrigin && !normalizedOrigin.includes(host || '')) {
-      if (!authHeader) {
+    const isAllowed =
+      (allowedOrigin && normalizedOrigin === allowedOrigin) ||
+      (host && originHost === host);
+
+    if (!isAllowed) {
+      const hasCookies = Boolean(req.headers.get('cookie'));
+      if (hasCookies || !authHeader) {
         console.error(`[CORS SECURITY] Blocked origin: ${origin}`);
         return new NextResponse(
           JSON.stringify({ error: 'CORS Security Error', message: 'Unauthorized origin.' }),
@@ -99,9 +120,13 @@ export async function proxy(req: NextRequest) {
 
   // ─── 2. RATE LIMITING ───────────────────────────────────────────────────────
   if (pathname.startsWith('/api/')) {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || 'anonymous';
+    const ip =
+      req.headers.get('x-real-ip') ||
+      req.headers.get('x-forwarded-for')?.split(',').pop()?.trim() ||
+      'anonymous';
+    const maxRequests = pathname.startsWith('/api/auth/') ? 30 : 60;
     const { success, remaining, resetAt } = await checkRateLimit(ip, {
-      maxRequests: 60,
+      maxRequests,
       windowMs: 60 * 1000
     });
 
@@ -127,7 +152,10 @@ export async function proxy(req: NextRequest) {
   // ─── 3. AUTHENTICATION & RBAC ───────────────────────────────────────────────
   if (pathname.startsWith('/dashboard') || pathname.startsWith('/api/admin')) {
     // 1. Try NextAuth Token
-    let token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+    let token = await getToken({
+      req,
+      secret: process.env.NEXTAUTH_SECRET || process.env.JWT_SECRET,
+    });
     
     // 2. Fallback: Check for custom 'token' cookie (Enterprise Shield)
     if (!token) {

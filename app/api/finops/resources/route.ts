@@ -13,6 +13,7 @@ export async function GET(req: NextRequest) {
     const resources = await prisma.zombieResource.findMany({
       where: { userId: decoded.userId, dismissed: false },
       orderBy: { costMonthly: "desc" },
+      take: 100,
     });
 
     const totalMonthlyWaste = resources.reduce((sum: number, r: { costMonthly: number }) => sum + r.costMonthly, 0);

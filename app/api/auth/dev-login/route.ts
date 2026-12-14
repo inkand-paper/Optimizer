@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
 
   // Hard blocker: strictly require localhost
   const host = req.headers.get("host") || "";
-  const isLocalhost = host.startsWith("localhost") || host.startsWith("127.0.0.1");
+  const isLocalhost = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
   if (!isLocalhost) {
     return NextResponse.json({ error: "Dev login restricted to localhost" }, { status: 403 });
   }
@@ -42,6 +42,7 @@ export async function GET(req: NextRequest) {
       userId: adminUser.id,
       email: adminUser.email,
       role: adminUser.role,
+      tokenVersion: adminUser.tokenVersion,
     });
 
     // Create redirect response and attach cookies directly to its headers

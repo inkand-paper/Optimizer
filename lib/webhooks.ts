@@ -1,6 +1,6 @@
 import { prisma } from './prisma';
 import crypto from 'crypto';
-import { validateSafeUrl } from './ssrf';
+import { safeFetch } from './ssrf';
 
 /**
  * [SaaS INFRA] - Webhook Dispatcher
@@ -53,12 +53,11 @@ export async function dispatchWebhook(userId: string, event: string, payload: Re
         headers['X-NJO-Signature'] = signature;
       }
 
-      const safeUrl = await validateSafeUrl(webhook.url);
-
-      await fetch(safeUrl, {
+      await safeFetch(webhook.url, {
         method: 'POST',
         headers,
-        body: bodyText
+        body: bodyText,
+        timeoutMs: 8000,
       });
       
       console.log(`[WEBHOOK DISPATCHED] Event: ${event} to ${webhook.url}`);

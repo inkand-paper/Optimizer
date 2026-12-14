@@ -30,9 +30,18 @@ function verifySignature(rawBody: string, signature: string): boolean {
   return digest.length === sigBuffer.length && crypto.timingSafeEqual(digest, sigBuffer);
 }
 
-// Map LemonSqueezy variant/product names to our plan enum values
-function resolvePlan(customPlan?: string, variantName?: string): 'PRO' | 'BUSINESS' | null {
-  const raw = (customPlan || variantName || '').toUpperCase();
+// Map LemonSqueezy variant IDs (preferred) or verified variant names to plan enum values
+function resolvePlan(variantId?: string | number | null, variantName?: string): 'PRO' | 'BUSINESS' | null {
+  const idStr = variantId != null ? String(variantId).trim() : '';
+  if (idStr) {
+    if (process.env.LEMONSQUEEZY_VARIANT_ID_BUSINESS && idStr === process.env.LEMONSQUEEZY_VARIANT_ID_BUSINESS) {
+      return 'BUSINESS';
+    }
+    if (process.env.LEMONSQUEEZY_VARIANT_ID_PRO && idStr === process.env.LEMONSQUEEZY_VARIANT_ID_PRO) {
+      return 'PRO';
+    }
+  }
+  const raw = (variantName || '').toUpperCase();
   if (raw.includes('BUSINESS') || raw.includes('AGENCY')) return 'BUSINESS';
   if (raw.includes('PRO') || raw.includes('PROFESSIONAL')) return 'PRO';
   return null;
@@ -57,6 +66,27 @@ export async function POST(req: NextRequest) {
     const eventName: string = payload.meta?.event_name;
     const customData = payload.meta?.custom_data;
     const attrs = payload.data?.attributes;
+
+    // Reject test_mode webhooks in production
+    if (process.env.NODE_ENV === 'production' && payload.meta?.test_mode === true) {
+      return NextResponse.json({ error: 'Test mode webhooks rejected in production' }, { status: 400 });
+    }
+
+    // Replay / idempotency protection
+    const webhookId =
+      payload.meta?.webhook_id ||
+      `${eventName}:${payload.data?.id || ''}:${attrs?.updated_at || attrs?.created_at || ''}`;
+    if (webhookId) {
+      const existingEvent = await prisma.processedWebhookEvent.findUnique({
+        where: { id: String(webhookId) },
+      });
+      if (existingEvent) {
+        return NextResponse.json({ received: true, duplicate: true });
+      }
+      await prisma.processedWebhookEvent.create({
+        data: { id: String(webhookId), provider: 'lemonsqueezy' },
+      });
+    }
 
     console.log(`[WEBHOOK] Event: ${eventName}`);
 
@@ -85,7 +115,7 @@ export async function POST(req: NextRequest) {
 
     if (eventName === 'order_created' || eventName === 'order_paid') {
       // One-time order or first payment — upgrade plan
-      const plan = resolvePlan(customData?.plan, attrs?.first_order_item?.variant_name);
+      const plan = resolvePlan(attrs?.first_order_item?.variant_id, attrs?.first_order_item?.variant_name);
       if (!plan || !user) return NextResponse.json({ received: true });
 
       await prisma.user.update({
@@ -98,7 +128,7 @@ export async function POST(req: NextRequest) {
     }
 
     else if (eventName === 'subscription_created') {
-      const plan = resolvePlan(customData?.plan, attrs?.variant_name);
+      const plan = resolvePlan(attrs?.variant_id, attrs?.variant_name);
       if (!plan || !user) return NextResponse.json({ received: true });
 
       const subscriptionId = String(payload.data?.id || '');

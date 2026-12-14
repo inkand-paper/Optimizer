@@ -11,30 +11,43 @@ export default function RegisterPage() {
   const [loading, setLoading] = React.useState(false);
   const [error, setError]     = React.useState("");
   const [sent, setSent]       = React.useState(false);
+  const formRef = React.useRef<HTMLFormElement>(null);
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function submitForm(form: HTMLFormElement | null) {
+    if (!form || loading) return;
     setLoading(true);
     setError("");
-    const fd = new FormData(e.currentTarget);
+    const fd = new FormData(form);
     try {
       const r = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({
           name:     fd.get("name"),
           email:    fd.get("email"),
           password: fd.get("password"),
         }),
       });
-      const d = await r.json();
+      const raw = await r.text();
+      let d: { message?: unknown; error?: string } = {};
+      try {
+        d = raw ? JSON.parse(raw) : {};
+      } catch {}
       if (r.ok) setSent(true);
-      else setError(d.message || "Registration failed");
+      else if (typeof d.message === "string") setError(d.message);
+      else if (Array.isArray(d.message) && d.message[0]?.message) setError(String(d.message[0].message));
+      else setError(d.error || "Registration failed");
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
+  }
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    await submitForm(e.currentTarget);
   }
 
   return (
@@ -109,12 +122,12 @@ export default function RegisterPage() {
             </div>
 
             <form
+              ref={formRef}
               onSubmit={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 handleSubmit(e);
               }}
-              action="javascript:void(0);"
               className="space-y-4"
             >
               <div className="space-y-1.5">
@@ -158,7 +171,7 @@ export default function RegisterPage() {
 
               <Button
                 type="button"
-                onClick={(e) => handleSubmit(e as unknown as React.FormEvent<HTMLFormElement>)}
+                onClick={() => submitForm(formRef.current)}
                 className="w-full"
                 disabled={loading}
               >

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getTokenFromRequest } from '@/lib/auth';
+import { requireAdmin } from '@/lib/admin-auth';
 import { prisma } from '@/lib/prisma';
 import { issueSignedToken, presignUrl } from '@vercel/blob';
 
@@ -9,8 +9,8 @@ import { issueSignedToken, presignUrl } from '@vercel/blob';
 // passes through this function.
 export async function GET(req: NextRequest) {
   try {
-    const token = await getTokenFromRequest(req);
-    if (!token || token.role !== 'ADMIN') {
+    const token = await requireAdmin(req);
+    if (!token) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

@@ -32,14 +32,13 @@ export async function POST(req: NextRequest) {
     }
 
     const { repoFullName } = await req.json();
-    if (!repoFullName || typeof repoFullName !== "string" || !repoFullName.includes("/")) {
+    const cleanRepo = typeof repoFullName === "string" ? repoFullName.trim() : "";
+    if (!cleanRepo || cleanRepo.length > 120 || !/^[a-zA-Z0-9-._]+\/[a-zA-Z0-9-._]+$/.test(cleanRepo)) {
       return NextResponse.json(
         { error: "Invalid repository format. Must be owner/repo (e.g. inkand-paper/Optimizer)." },
         { status: 400 }
       );
     }
-
-    const cleanRepo = repoFullName.trim();
     const webhookSecret = crypto.randomBytes(24).toString("hex");
 
     // Upsert or create configuration

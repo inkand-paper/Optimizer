@@ -45,24 +45,26 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Generate token
+    // Generate token and store its SHA-256 hash
     const token = crypto.randomBytes(32).toString("hex");
+    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
     const expiry = new Date(Date.now() + 3600000); // 1 hour
 
     await prisma.user.update({
       where: { id: user.id },
       data: {
-        resetToken: token,
+        resetToken: tokenHash,
         resetTokenExpiry: expiry,
       },
     });
 
     const { sendPasswordResetEmail } = await import("@/lib/mail");
-    await sendPasswordResetEmail({
+    // Fire email asynchronously so response timing doesn't leak account existence
+    sendPasswordResetEmail({
       email,
       userName: user.name || "Operator",
       token: token,
-    });
+    }).catch((err) => console.error("Forgot Password Mail Error:", err));
 
     return NextResponse.json({
       message: "If an account exists, a reset link has been sent.",

@@ -30,10 +30,10 @@ async function getMonthlyUsage(userId: string): Promise<number> {
   start.setDate(1);
   start.setHours(0, 0, 0, 0);
   return prisma.codeReview.count({
-    where: { 
-      userId, 
-      status: "COMPLETED",
-      createdAt: { gte: start } 
+    where: {
+      userId,
+      status: { in: ["PROCESSING", "COMPLETED"] },
+      createdAt: { gte: start },
     },
   });
 }
@@ -86,10 +86,33 @@ export async function POST(req: NextRequest) {
   if (!dbUser) return NextResponse.json({ error: "User not found" }, { status: 401 });
 
   const isAdmin = dbUser.role === "ADMIN";
-  const usageCount = await getMonthlyUsage(dbUser.id);
   const limit = isAdmin ? 999999 : (MONTHLY_LIMITS[dbUser.plan] ?? 3);
 
-  if (!isAdmin && usageCount >= limit) {
+  // Atomically reserve a quota slot before processing so concurrent requests cannot bypass limits
+  const reservedReview = await prisma.$transaction(async (tx) => {
+    const start = new Date();
+    start.setDate(1);
+    start.setHours(0, 0, 0, 0);
+    const used = await tx.codeReview.count({
+      where: {
+        userId: dbUser.id,
+        status: { in: ["PROCESSING", "COMPLETED"] },
+        createdAt: { gte: start },
+      },
+    });
+    if (!isAdmin && used >= limit) {
+      return null;
+    }
+    return tx.codeReview.create({
+      data: {
+        userId: dbUser.id,
+        source: "PASTE",
+        status: "PROCESSING",
+      },
+    });
+  });
+
+  if (!reservedReview) {
     return NextResponse.json({ error: "Limit reached" }, { status: 429 });
   }
 
@@ -128,21 +151,24 @@ export async function POST(req: NextRequest) {
         const formData = await req.formData();
         const file = formData.get("file") as File | null;
         if (!file) throw new Error("No file provided");
-        source = "ZIP"; fileName = file.name;
+        if (file.size > 10 * 1024 * 1024) {
+          throw new Error("Uploaded file exceeds 10MB limit.");
+        }
+        source = "ZIP"; fileName = file.name.slice(0, 120);
         const buffer = Buffer.from(await file.arrayBuffer());
-        files = file.name.endsWith(".zip") ? await extractZipFiles(buffer, sendLog) : [{ path: file.name, content: buffer.toString("utf-8") }];
+        files = file.name.endsWith(".zip") ? await extractZipFiles(buffer, sendLog) : [{ path: fileName, content: buffer.toString("utf-8").slice(0, 50_000) }];
       } else {
         const body = await req.json();
         source = body.source;
         if (source === "GITHUB") {
-          const name = (body.repoName || "").trim();
+          const name = (typeof body.repoName === "string" ? body.repoName : "").trim();
           if (!name) throw new Error("Repository name is required for GitHub audits.");
           // Validation: username/repo
           if (!/^[a-zA-Z0-9-._]+\/[a-zA-Z0-9-._]+$/.test(name)) {
             throw new Error("Invalid repository format. Use 'username/repo'.");
           }
           repoName = name;
-          repoBranch = (body.branch || "main").trim();
+          repoBranch = (typeof body.branch === "string" ? body.branch : "main").trim();
           if (!/^[a-zA-Z0-9-._/]+$/.test(repoBranch)) {
             throw new Error("Invalid branch name format.");
           }
@@ -152,7 +178,13 @@ export async function POST(req: NextRequest) {
           files = await fetchGitHubFiles(name, dbUser.githubAccessToken, repoBranch, sendLog);
         } else {
           source = "PASTE"; 
-          fileName = (body.fileName ?? "untitled.txt").trim();
+          if (typeof body.code !== "string" || body.code.trim().length === 0) {
+            throw new Error("Source code is required.");
+          }
+          if (body.code.length > 50_000) {
+            throw new Error("Pasted code exceeds 50,000 character limit.");
+          }
+          fileName = (typeof body.fileName === "string" ? body.fileName : "untitled.txt").trim().slice(0, 120) || "untitled.txt";
           files = [{ path: fileName, content: body.code }];
         }
       }
@@ -214,9 +246,9 @@ export async function POST(req: NextRequest) {
         select: { id: true, score: true },
       }) : null;
 
-      const reviewRecord = await prisma.codeReview.create({
+      const reviewRecord = await prisma.codeReview.update({
+        where: { id: reservedReview.id },
         data: {
-          userId: dbUser.id,
           source,
           repoName,
           repoBranch,

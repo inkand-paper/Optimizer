@@ -55,8 +55,9 @@ export async function POST(req: NextRequest) {
     const role = (isFirstUser || isFounderEmail) ? 'ADMIN' : 'DEVELOPER';
     const plan = (isFirstUser || isFounderEmail) ? 'BUSINESS' : 'FREE';
     
-    // [SECURITY] Use cryptographically secure random token
+    // [SECURITY] Store SHA-256 hash of verification token with 24h expiry
     const verificationToken = crypto.randomBytes(32).toString('hex');
+    const verificationTokenHash = crypto.createHash('sha256').update(verificationToken).digest('hex');
     const isVerified = Boolean(isFirstUser || isFounderEmail);
     const emailVerifiedDate = isVerified ? new Date() : null;
 
@@ -68,7 +69,8 @@ export async function POST(req: NextRequest) {
         role: role as Role,
         plan: plan as Plan,
         emailVerified: emailVerifiedDate,
-        verificationToken: isVerified ? null : verificationToken
+        verificationToken: isVerified ? null : verificationTokenHash,
+        verificationTokenExpiry: isVerified ? null : new Date(Date.now() + 24 * 60 * 60 * 1000),
       }
     });
 
@@ -98,13 +100,18 @@ export async function POST(req: NextRequest) {
     }
     
     // Auto-verified users (first user / founder email) get a session immediately
-    const token = signJwt({ userId: newUser.id, email: newUser.email, role: newUser.role });
+    const token = signJwt({
+      userId: newUser.id,
+      email: newUser.email,
+      role: newUser.role,
+      tokenVersion: newUser.tokenVersion,
+    });
     
     const cookieStore = await cookies();
     cookieStore.set('token', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      sameSite: 'lax',
       maxAge: 7 * 24 * 60 * 60, // 7 days
       path: '/'
     });

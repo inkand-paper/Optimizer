@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(req: NextRequest) {
@@ -10,12 +11,19 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Missing token' }, { status: 400 });
     }
 
-    // Find user with this token
-    const user = await prisma.user.findUnique({
-      where: { verificationToken: token }
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+
+    // Find user with matching hashed token (or legacy plaintext fallback) that hasn't expired
+    const user = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { verificationToken: tokenHash },
+          { verificationToken: token },
+        ],
+      }
     });
 
-    if (!user) {
+    if (!user || (user.verificationTokenExpiry && user.verificationTokenExpiry < new Date())) {
       return NextResponse.json({ error: 'Invalid or expired token' }, { status: 404 });
     }
 
@@ -24,7 +32,8 @@ export async function GET(req: NextRequest) {
       where: { id: user.id },
       data: {
         emailVerified: new Date(),
-        verificationToken: null // Clear the token after use
+        verificationToken: null,
+        verificationTokenExpiry: null,
       }
     });
 

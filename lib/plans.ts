@@ -11,6 +11,7 @@ export const PLAN_LIMITS = {
     retentionDays: 7,
     allowRevalidate: false,
     allowApiKeys: false,
+    apiKeys: 0,
     allowAi: false,
     features: [
       { text: '1 Monitored Site (checked every 5 min)', active: true },
@@ -35,6 +36,7 @@ export const PLAN_LIMITS = {
     retentionDays: 30,
     allowRevalidate: true,
     allowApiKeys: true,
+    apiKeys: 10,
     allowAi: true,
     features: [
       { text: '10 Monitored Sites (checked every 5 min)', active: true },
@@ -59,6 +61,7 @@ export const PLAN_LIMITS = {
     retentionDays: 365,
     allowRevalidate: true,
     allowApiKeys: true,
+    apiKeys: 50,
     allowAi: true,
     features: [
       { text: 'Unlimited Sites (checked every 1 min)', active: true },

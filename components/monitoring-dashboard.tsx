@@ -302,15 +302,17 @@ export function MonitoringDashboard() {
 
                       <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground pt-0.5 truncate">
                         <span className="truncate">{m.url}</span>
-                        <a
-                          href={m.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hover:text-foreground transition-colors shrink-0"
-                          title="Open URL"
-                        >
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
+                        {/^https?:\/\//i.test(m.url) && (
+                          <a
+                            href={m.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:text-foreground transition-colors shrink-0"
+                            title="Open URL"
+                          >
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
                       </div>
                     </div>
                   </div>

@@ -4,7 +4,8 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { getTokenFromRequest } from "@/lib/auth";
+import crypto from "crypto";
+import { getTokenFromRequest, signJwt } from "@/lib/auth";
 
 const GITHUB_CLIENT_ID = process.env.GITHUB_CODE_REVIEW_CLIENT_ID!;
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL!;
@@ -16,14 +17,28 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const nonce = crypto.randomBytes(16).toString("hex");
+  const signedState = signJwt(
+    { userId: token.userId, jti: nonce },
+    "10m"
+  );
+
   const params = new URLSearchParams({
     client_id: GITHUB_CLIENT_ID,
     redirect_uri: CALLBACK_URL,
     scope: "repo read:user",
-    state: token.userId, // use userId as CSRF state
+    state: signedState,
   });
 
-  return NextResponse.redirect(
+  const res = NextResponse.redirect(
     `https://github.com/login/oauth/authorize?${params}`
   );
+  res.cookies.set("gh_connect_nonce", nonce, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 600,
+    path: "/",
+  });
+  return res;
 }

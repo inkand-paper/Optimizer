@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/rate-limit";
+
+const heartbeatSchema = z.object({
+  origin: z.string().url().max(256),
+  product: z.literal("nexpulse-optimizer-suite"),
+});
 
 /**
  * Public endpoint to receive telemetry heartbeats.
@@ -7,12 +14,24 @@ import { prisma } from "@/lib/prisma";
  */
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { origin, product } = body;
-
-    if (!origin || product !== "nexpulse-optimizer-suite") {
+    const ip =
+      request.headers.get("x-real-ip") ||
+      request.headers.get("x-forwarded-for")?.split(",").pop()?.trim() ||
+      "anonymous";
+    const rl = await checkRateLimit(`heartbeat_${ip}`, {
+      maxRequests: 10,
+      windowMs: 60 * 1000,
+    });
+    if (!rl.success) {
       return new NextResponse(null, { status: 204 });
     }
+
+    const body = await request.json();
+    const parsed = heartbeatSchema.safeParse(body);
+    if (!parsed.success) {
+      return new NextResponse(null, { status: 204 });
+    }
+    const { origin } = parsed.data;
 
     // Log the heartbeat into the ActivityLog as a system event
     // We don't use a userId because these heartbeats come from external deployments.

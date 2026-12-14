@@ -7,6 +7,7 @@ import { validateSafeUrl } from '@/lib/ssrf';
 import { logActivity } from '@/lib/logger';
 import { PLAN_LIMITS } from '@/lib/plans';
 import { getAiDiagnosis } from '@/lib/ai';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
  * [PRODUCTION-GRADE] - Advanced Website Analyzer API
@@ -37,6 +38,14 @@ export async function POST(request: NextRequest) {
 
     currentUserId = dbKey.userId;
     const userPlan = dbKey.user.plan;
+
+    const rl = await checkRateLimit(`analyze_${currentUserId}`, {
+      maxRequests: 20,
+      windowMs: 60 * 1000,
+    });
+    if (!rl.success) {
+      return NextResponse.json({ error: 'Too Many Requests', message: 'Rate limit exceeded.' }, { status: 429 });
+    }
 
     // 2. Parse Body
     let body: AnalyzeRequest;
@@ -103,7 +112,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ 
       error: 'Internal Server Error', 
-      message: error instanceof Error ? error.message : 'Failed to scan the target website' 
+      message: 'Failed to scan the target website' 
     }, { status: 500 });
   }
 }

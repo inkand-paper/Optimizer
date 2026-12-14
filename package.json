@@ -4,7 +4,7 @@
   "license": "BUSL-1.1",
   "scripts": {
     "dev": "cross-env NODE_OPTIONS='--max-old-space-size=2560' next dev --webpack",
-    "build": "next build",
+    "build": "cross-env JWT_SECRET=build_phase_secret_key_dummy_32_chars NEXTAUTH_SECRET=build_phase_secret_key_dummy_32_chars next build",
     "start": "next start",
     "lint": "eslint",
     "postinstall": "prisma generate",

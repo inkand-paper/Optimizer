@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { runFullAudit } from "@/core/analyzer";
 import { revalidateTag } from "next/cache";
 import { validateSafeUrl } from "@/lib/ssrf";
+import { PLAN_LIMITS, PlanType } from "@/lib/plans";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 // MCP (Model Context Protocol) API Endpoint Specification v1.0
 // Enables AI Agents (Claude Desktop, Cursor, Custom Agents) to inspect and operate NexPulse telemetry.
@@ -70,6 +73,13 @@ async function authenticateApiKey(authHeader: string | null) {
     include: { user: true },
   });
 
+  if (dbKey) {
+    prisma.apiKey.update({
+      where: { id: dbKey.id },
+      data: { lastUsedAt: new Date() },
+    }).catch(() => {});
+  }
+
   return dbKey?.user || null;
 }
 
@@ -105,6 +115,18 @@ export async function POST(req: NextRequest) {
           id,
           error: { code: -32001, message: "Unauthorized. Valid Bearer API key required." },
         }, { status: 401 });
+      }
+
+      const rl = await checkRateLimit(`mcp_${user.id}`, {
+        maxRequests: 30,
+        windowMs: 60 * 1000,
+      });
+      if (!rl.success) {
+        return NextResponse.json({
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32002, message: "Rate limit exceeded." },
+        }, { status: 429 });
       }
 
       const toolName = params?.name;
@@ -202,14 +224,24 @@ export async function POST(req: NextRequest) {
         }
 
         case "trigger_cache_purge": {
-          const tag = args.tag as string;
-          if (!tag) {
+          const userPlan = (user.plan || "FREE") as PlanType;
+          if (user.role !== "ADMIN" && !PLAN_LIMITS[userPlan]?.allowRevalidate) {
             return NextResponse.json({
               jsonrpc: "2.0",
               id,
-              error: { code: -32602, message: "Missing required argument 'tag'" },
+              error: { code: -32003, message: "Forbidden. Edge Cache Purge requires a Pro or Business plan." },
+            }, { status: 403 });
+          }
+
+          const tagParsed = z.string().trim().min(1).max(128).safeParse(args.tag);
+          if (!tagParsed.success) {
+            return NextResponse.json({
+              jsonrpc: "2.0",
+              id,
+              error: { code: -32602, message: "Invalid or missing 'tag' argument (1-128 chars)" },
             }, { status: 400 });
           }
+          const tag = tagParsed.data;
 
           (revalidateTag as unknown as (t: string) => void)(tag);
           return NextResponse.json({

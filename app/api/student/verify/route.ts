@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { getTokenFromRequest } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/rate-limit';
+
+const studentVerifySchema = z.object({
+  eduEmail: z.string().trim().email('Valid institutional email is required.').max(254),
+  studentIdUrl: z.string().url('Valid student ID card upload URL is required.').max(1024),
+});
 
 // POST /api/student/verify — submit academic email + ID card for manual review
 export async function POST(req: NextRequest) {
@@ -9,18 +15,27 @@ export async function POST(req: NextRequest) {
     const token = await getTokenFromRequest(req);
     if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const rl = await checkRateLimit(`student_verify_${token.userId}`, { maxRequests: 50, windowMs: 60 * 60 * 1000 });
+    const rl = await checkRateLimit(`student_verify_${token.userId}`, { maxRequests: 5, windowMs: 60 * 60 * 1000 });
     if (!rl.success) {
       return NextResponse.json({ error: 'Too many attempts. Please wait an hour.' }, { status: 429 });
     }
 
-    const { eduEmail, studentIdUrl } = await req.json();
-
-    if (!eduEmail || typeof eduEmail !== 'string') {
-      return NextResponse.json({ error: 'Institutional email is required.' }, { status: 400 });
+    const body = await req.json();
+    const parsed = studentVerifySchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid submission.' }, { status: 400 });
     }
-    if (!studentIdUrl || typeof studentIdUrl !== 'string') {
-      return NextResponse.json({ error: 'Student ID card upload is required.' }, { status: 400 });
+
+    const { eduEmail, studentIdUrl } = parsed.data;
+    try {
+      const parsedUrl = new URL(studentIdUrl);
+      const isVercelBlob = parsedUrl.protocol === 'https:' && parsedUrl.hostname.endsWith('.blob.vercel-storage.com');
+      const ownsPath = parsedUrl.pathname.startsWith(`/student-ids/${token.userId}/`);
+      if (!isVercelBlob || !ownsPath) {
+        return NextResponse.json({ error: 'Invalid student ID upload reference.' }, { status: 400 });
+      }
+    } catch {
+      return NextResponse.json({ error: 'Invalid student ID upload URL.' }, { status: 400 });
     }
 
     const user = await prisma.user.findUnique({ where: { id: token.userId } });

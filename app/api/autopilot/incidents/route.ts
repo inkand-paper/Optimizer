@@ -1,6 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { getTokenFromRequest } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+
+const createIncidentSchema = z.object({
+  title: z.string().trim().min(1).max(160).optional(),
+  severity: z.enum(["HIGH", "CRITICAL", "MEDIUM", "LOW"]).optional(),
+  mode: z.enum(["OBSERVE", "RECOMMEND", "AUTOPILOT"]).optional(),
+  targetNode: z.string().trim().min(1).max(200).optional(),
+  impact: z.string().trim().min(1).max(300).optional(),
+  rootCause: z.string().trim().min(1).max(500).optional(),
+  confidence: z.number().int().min(0).max(100).optional(),
+  recommendedFix: z.string().trim().min(1).max(500).optional(),
+});
+
+const patchIncidentSchema = z.object({
+  incidentId: z.string().uuid(),
+  actionTaken: z.string().trim().max(300).optional(),
+  status: z.enum(["OPEN", "REMEDIATED", "DISMISSED"]).optional(),
+});
 
 // GET /api/autopilot/incidents — List active & resolved incidents for user
 export async function GET(req: NextRequest) {
@@ -14,6 +32,7 @@ export async function GET(req: NextRequest) {
     const incidents = await prisma.autopilotIncident.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
+      take: 100,
     });
 
     return NextResponse.json({ incidents });
@@ -32,7 +51,11 @@ export async function POST(req: NextRequest) {
     }
     const userId = decoded.userId;
 
-    const body = await req.json();
+    const parsed = createIncidentSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid incident payload" }, { status: 400 });
+    }
+    const body = parsed.data;
 
     const incident = await prisma.autopilotIncident.create({
       data: {
@@ -44,7 +67,7 @@ export async function POST(req: NextRequest) {
         targetNode: body.targetNode || "/api/endpoint",
         impact: body.impact || "Latency increase detected",
         rootCause: body.rootCause || "Correlated deployment regression",
-        confidence: body.confidence || 85,
+        confidence: body.confidence ?? 85,
         recommendedFix: body.recommendedFix || "Inspect logs and revalidate cache",
       },
     });
@@ -65,10 +88,11 @@ export async function PATCH(req: NextRequest) {
     }
     const userId = decoded.userId;
 
-    const { incidentId, actionTaken, status } = await req.json();
-    if (!incidentId) {
-      return NextResponse.json({ error: "Missing incidentId" }, { status: 400 });
+    const parsed = patchIncidentSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || "Missing or invalid incidentId" }, { status: 400 });
     }
+    const { incidentId, actionTaken, status } = parsed.data;
 
     const updated = await prisma.autopilotIncident.updateMany({
       where: { id: incidentId, userId },

@@ -82,7 +82,7 @@ export function detectLanguage(path: string): string {
 }
 
 export function getFileHash(content: string): string {
-  return crypto.createHash("md5").update(content).digest("hex");
+  return crypto.createHash("sha256").update(content).digest("hex");
 }
 
 function getGrade(score: number): "A" | "B" | "C" | "D" | "F" {
@@ -449,12 +449,20 @@ export async function extractZipFiles(buffer: Buffer, onProgress?: (msg: string)
   const entries = Object.entries(zip.files).filter(([p, f]) => !f.dir && CODE_EXT.test(p) && !SKIP_PATTERN.test(p));
   if (onProgress) onProgress(`[UNPACK] Detected ${entries.length} compatible source modules.`);
 
-  const files = await Promise.all(
-    entries.slice(0, 150).map(async ([p, f]) => {
-      const content = await f.async("string");
-      return { path: p, content };
-    })
-  );
+  const MAX_FILE_BYTES = 100 * 1024; // 100 KB per file
+  const MAX_TOTAL_BYTES = 10 * 1024 * 1024; // 10 MB total uncompressed
+  let totalBytes = 0;
+  const files: CodeFile[] = [];
+
+  for (const [p, f] of entries.slice(0, 150)) {
+    const rawBytes = await f.async("uint8array");
+    if (rawBytes.byteLength > MAX_FILE_BYTES) continue;
+    totalBytes += rawBytes.byteLength;
+    if (totalBytes > MAX_TOTAL_BYTES) {
+      throw new Error("ZIP archive uncompressed content exceeds 10MB limit.");
+    }
+    files.push({ path: p, content: Buffer.from(rawBytes).toString("utf-8") });
+  }
 
   return files;
 }

@@ -3,16 +3,29 @@ import GithubProvider from "next-auth/providers/github";
 import GoogleProvider from "next-auth/providers/google";
 import { prisma } from "@/lib/prisma";
 
-// [SECURITY — C1] Hard-fail at startup if NEXTAUTH_SECRET is missing in production.
-if (process.env.NODE_ENV === "production" && !process.env.NEXTAUTH_SECRET) {
+const isBuildOrCi =
+  process.env.NEXT_PHASE === "phase-production-build" ||
+  process.env.npm_lifecycle_event === "build" ||
+  Boolean(process.env.CI);
+
+// [SECURITY — C1] Hard-fail at startup if NEXTAUTH_SECRET is missing in production runtime.
+// During build/CI collection phases, bypass so static route analysis can succeed.
+if (
+  process.env.NODE_ENV === "production" &&
+  !process.env.NEXTAUTH_SECRET &&
+  !isBuildOrCi
+) {
   throw new Error(
     "FATAL: NEXTAUTH_SECRET environment variable is required in production."
   );
 }
 
 export const authOptions: AuthOptions = {
-  // [SECURITY — C1] No hardcoded fallback string — will throw above in prod if unset.
-  secret: process.env.NEXTAUTH_SECRET || process.env.JWT_SECRET,
+  // [SECURITY — C1] No hardcoded fallback string in production runtime.
+  secret:
+    process.env.NEXTAUTH_SECRET ||
+    process.env.JWT_SECRET ||
+    (isBuildOrCi ? "build_phase_dummy_secret_32_chars_long" : undefined),
   session: {
     strategy: "jwt",
     maxAge: 30 * 24 * 60 * 60, // 30 days
@@ -21,10 +34,6 @@ export const authOptions: AuthOptions = {
     GithubProvider({
       clientId: process.env.GITHUB_ID || "",
       clientSecret: process.env.GITHUB_SECRET || "",
-      // [SECURITY — C2] Removed `checks: ["none"]` — restores CSRF state verification.
-      // allowDangerousEmailAccountLinking retained intentionally for the email-merge UX,
-      // but CSRF/state checks are no longer disabled.
-      allowDangerousEmailAccountLinking: true,
       authorization: {
         params: {
           prompt: "consent",
@@ -44,8 +53,6 @@ export const authOptions: AuthOptions = {
     GoogleProvider({
       clientId: process.env.GOOGLE_ID || "",
       clientSecret: process.env.GOOGLE_SECRET || "",
-      // [SECURITY — C2] Removed `checks: ["none"]` — restores PKCE + state checks.
-      allowDangerousEmailAccountLinking: true,
       profile(profile) {
         return {
           id: profile.sub,
@@ -110,6 +117,30 @@ export const authOptions: AuthOptions = {
             select: { id: true, twoFactorEnabled: true },
           });
 
+          // [SECURITY — H2] Check MFA before mutating the user record.
+          if (existingUser?.twoFactorEnabled) {
+            const crypto = await import("crypto");
+            const { signJwt } = await import("@/lib/auth");
+            const mfaToken = signJwt(
+              {
+                userId: existingUser.id,
+                mfaChallenge: true,
+                jti: crypto.randomBytes(16).toString("hex"),
+              },
+              "5m"
+            );
+            const { cookies } = await import("next/headers");
+            const cookieStore = await cookies();
+            cookieStore.set("mfa_challenge", mfaToken, {
+              httpOnly: true,
+              secure: process.env.NODE_ENV === "production",
+              sameSite: "lax",
+              maxAge: 5 * 60, // 5 minutes — matches token TTL
+              path: "/",
+            });
+            return "/login?mfaRequired=true";
+          }
+
           await prisma.user.upsert({
             where: { email: user.email },
             update: {
@@ -126,30 +157,6 @@ export const authOptions: AuthOptions = {
               emailVerified: new Date(),
             },
           });
-
-          // [SECURITY — H2] MFA challenge token is now returned in the JSON body
-          // of the custom /api/auth/login route, never as a URL query param.
-          // For NextAuth social logins we store the pending challenge in the JWT
-          // and redirect to the MFA page — the token stays server-side.
-          if (existingUser?.twoFactorEnabled) {
-            const { signJwt } = await import("@/lib/auth");
-            const mfaToken = signJwt(
-              { userId: existingUser.id, mfaChallenge: true },
-              "5m"
-            );
-            // Store mfaToken in a short-lived HttpOnly cookie instead of URL param.
-            // The login page reads and clears it immediately on mount.
-            const { cookies } = await import("next/headers");
-            const cookieStore = await cookies();
-            cookieStore.set("mfa_challenge", mfaToken, {
-              httpOnly: true,
-              secure: process.env.NODE_ENV === "production",
-              sameSite: "lax",
-              maxAge: 5 * 60, // 5 minutes — matches token TTL
-              path: "/",
-            });
-            return "/login?mfaRequired=true";
-          }
         } catch (err) {
           console.error("[NEXTAUTH_SIGNIN_UPSERT_ERROR]", err);
         }
@@ -172,6 +179,7 @@ export const authOptions: AuthOptions = {
               role: true,
               plan: true,
               twoFactorEnabled: true,
+              tokenVersion: true,
             },
           });
           if (dbUser) {
@@ -179,6 +187,7 @@ export const authOptions: AuthOptions = {
             token.role = dbUser.role;
             token.plan = dbUser.plan;
             token.twoFactorEnabled = dbUser.twoFactorEnabled;
+            token.tokenVersion = dbUser.tokenVersion;
           }
         } catch (err) {
           console.error("[NEXTAUTH_JWT_FETCH_ERROR]", err);

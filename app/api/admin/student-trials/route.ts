@@ -1,48 +1,61 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { getTokenFromRequest } from '@/lib/auth';
+import { requireAdmin } from '@/lib/admin-auth';
 
-async function ensureAdmin(req: NextRequest) {
-  const token = await getTokenFromRequest(req);
-  if (!token || token.role !== 'ADMIN') return null;
-  return token;
-}
+const statusSchema = z.enum(['PENDING', 'APPROVED', 'REJECTED']);
+
+const patchTrialSchema = z.object({
+  trialId: z.string().uuid(),
+  action: z.enum(['APPROVE', 'REJECT']),
+  rejectionReason: z.string().trim().max(100).optional(),
+  rejectionNote: z.string().trim().max(500).optional(),
+});
 
 // GET /api/admin/student-trials?status=PENDING
 export async function GET(req: NextRequest) {
-  const token = await ensureAdmin(req);
-  if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  try {
+    const token = await requireAdmin(req);
+    if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const { searchParams } = new URL(req.url);
-  const status = searchParams.get('status') || 'PENDING';
+    const { searchParams } = new URL(req.url);
+    const parsedStatus = statusSchema.safeParse(searchParams.get('status') || 'PENDING');
+    if (!parsedStatus.success) {
+      return NextResponse.json({ error: 'Invalid status filter' }, { status: 400 });
+    }
 
-  const trials = await prisma.studentTrial.findMany({
-    where: { status: status as never },
-    include: {
-      user: { select: { id: true, email: true, name: true, plan: true, createdAt: true } },
-    },
-    orderBy: { submittedAt: 'asc' }, // oldest first so nothing sits waiting
-  });
+    const trials = await prisma.studentTrial.findMany({
+      where: { status: parsedStatus.data },
+      include: {
+        user: { select: { id: true, email: true, name: true, plan: true, createdAt: true } },
+      },
+      orderBy: { submittedAt: 'asc' },
+      take: 100,
+    });
 
-  return NextResponse.json({ success: true, trials });
+    return NextResponse.json({ success: true, trials });
+  } catch (error) {
+    console.error('GET /api/admin/student-trials error:', error);
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  }
 }
 
 // PATCH /api/admin/student-trials — approve or reject
 export async function PATCH(req: NextRequest) {
-  const token = await ensureAdmin(req);
-  if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  try {
+    const token = await requireAdmin(req);
+    if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const { trialId, action, rejectionReason, rejectionNote } = await req.json();
+    const body = await req.json();
+    const parsed = patchTrialSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid input' }, { status: 400 });
+    }
 
-  if (!trialId || !action) {
-    return NextResponse.json({ error: 'trialId and action are required' }, { status: 400 });
-  }
-  if (!['APPROVE', 'REJECT'].includes(action)) {
-    return NextResponse.json({ error: 'action must be APPROVE or REJECT' }, { status: 400 });
-  }
-  if (action === 'REJECT' && !rejectionReason) {
-    return NextResponse.json({ error: 'rejectionReason is required when rejecting' }, { status: 400 });
-  }
+    const { trialId, action, rejectionReason, rejectionNote } = parsed.data;
+    if (action === 'REJECT' && !rejectionReason) {
+      return NextResponse.json({ error: 'rejectionReason is required when rejecting' }, { status: 400 });
+    }
 
   const trial = await prisma.studentTrial.findUnique({
     where: { id: trialId },
@@ -90,7 +103,7 @@ export async function PATCH(req: NextRequest) {
     where: { id: trialId },
     data: {
       status: 'REJECTED',
-      rejectionReason,
+      rejectionReason: rejectionReason!,
       rejectionNote: rejectionNote || null,
       reviewedAt: new Date(),
       reviewedBy: token.userId,
@@ -102,9 +115,13 @@ export async function PATCH(req: NextRequest) {
   sendStudentRejectionEmail({
     email: trial.user.email,
     userName: trial.user.name || 'Student',
-    rejectionReason,
+    rejectionReason: rejectionReason!,
     rejectionNote: rejectionNote || undefined,
   }).catch(console.error);
 
   return NextResponse.json({ success: true, action: 'REJECTED' });
+  } catch (error) {
+    console.error('PATCH /api/admin/student-trials error:', error);
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  }
 }

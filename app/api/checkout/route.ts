@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { createCheckout } from "@lemonsqueezy/lemonsqueezy.js";
 import { getTokenFromRequest } from "@/lib/auth";
 
 import "@/lib/lemonsqueezy"; // Ensure setup runs
+
+const checkoutSchema = z.object({
+  plan: z.enum(['PRO', 'BUSINESS']),
+});
 
 export async function POST(req: NextRequest) {
   try {
@@ -11,9 +16,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { plan } = await req.json();
+    const body = await req.json();
+    const parsed = checkoutSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid plan selected' }, { status: 400 });
+    }
+    const { plan } = parsed.data;
     const storeId = process.env.LEMONSQUEEZY_STORE_ID;
-    const variantId = process.env[`LEMONSQUEEZY_VARIANT_ID_${plan}`]; // PRO or BUSINESS
+    const variantId =
+      plan === 'PRO'
+        ? process.env.LEMONSQUEEZY_VARIANT_ID_PRO
+        : process.env.LEMONSQUEEZY_VARIANT_ID_BUSINESS;
 
     if (!storeId || !variantId) {
       return NextResponse.json({ 
@@ -50,7 +63,7 @@ export async function POST(req: NextRequest) {
     console.error('Checkout error:', error);
     return NextResponse.json({ 
       error: 'Internal Server Error', 
-      message: error instanceof Error ? error.message : String(error)
+      message: 'Failed to create checkout session.'
     }, { status: 500 });
   }
 }

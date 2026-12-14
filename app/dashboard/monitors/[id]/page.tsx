@@ -110,14 +110,16 @@ export default function MonitorDetailsPage() {
               <RefreshCw className={cn("h-3 w-3 mr-1.5", refreshing && "animate-spin")} />
               Sync
             </Button>
-            <a
-              href={monitor?.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded text-xs font-medium border border-border bg-card hover:bg-muted transition-colors text-foreground"
-            >
-              <ExternalLink className="h-3 w-3" /> Visit Endpoint
-            </a>
+            {monitor?.url && /^https?:\/\//i.test(monitor.url) && (
+              <a
+                href={monitor.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded text-xs font-medium border border-border bg-card hover:bg-muted transition-colors text-foreground"
+              >
+                <ExternalLink className="h-3 w-3" /> Visit Endpoint
+              </a>
+            )}
           </div>
         </div>
 

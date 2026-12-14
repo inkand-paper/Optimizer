@@ -31,9 +31,18 @@ export async function GET(
           take: 50 // Last 50 checks for history
         },
         user: {
-          include: {
-            webhooks: true
-          }
+          select: {
+            id: true,
+            name: true,
+            webhooks: {
+              select: {
+                id: true,
+                url: true,
+                events: true,
+                createdAt: true,
+              },
+            },
+          },
         }
       }
     });
@@ -133,11 +142,12 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const { name } = body;
+    const rawName = body?.name;
 
-    if (!name || typeof name !== 'string') {
-      return NextResponse.json({ error: 'Valid name is required' }, { status: 400 });
+    if (!rawName || typeof rawName !== 'string' || !rawName.trim() || rawName.trim().length > 100) {
+      return NextResponse.json({ error: 'Valid name (1-100 chars) is required' }, { status: 400 });
     }
+    const name = rawName.trim();
 
     // Verify ownership or Admin status
     const monitor = await prisma.monitor.findUnique({ where: { id } });

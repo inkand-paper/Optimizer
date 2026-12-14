@@ -7,6 +7,7 @@ import { logActivity } from '@/lib/logger';
 import { dispatchWebhook } from '@/lib/webhooks';
 import { sendPulseAlert } from '@/lib/mail';
 import { PLAN_LIMITS, PlanType } from '@/lib/plans';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 async function processRevalidation(
   tag: string | undefined,
@@ -113,6 +114,15 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { secret, path, tag, email } = body;
+
+    // Basic input validation on tag/path
+    if (tag !== undefined && (typeof tag !== 'string' || tag.length === 0 || tag.length > 128)) {
+      return NextResponse.json({ error: 'Bad Request', message: 'Invalid cache tag.' }, { status: 400 });
+    }
+    if (path !== undefined && (typeof path !== 'string' || !path.startsWith('/') || path.length > 256)) {
+      return NextResponse.json({ error: 'Bad Request', message: 'Path must start with /.' }, { status: 400 });
+    }
+
     // 1. Check for Master Secret (Internal Dashboard)
     const masterSecret = process.env.REVALIDATE_SECRET;
     if (secret && masterSecret) {
@@ -161,6 +171,14 @@ export async function POST(request: NextRequest) {
 
     currentUserId = dbKey.user.id;
 
+    const rl = await checkRateLimit(`revalidate_${currentUserId}`, {
+      maxRequests: 30,
+      windowMs: 60 * 1000,
+    });
+    if (!rl.success) {
+      return NextResponse.json({ error: 'Too Many Requests', message: 'Rate limit exceeded.' }, { status: 429 });
+    }
+
     prisma.apiKey.update({
       where: { id: dbKey.id },
       data: { lastUsedAt: new Date() }
@@ -186,7 +204,7 @@ export async function POST(request: NextRequest) {
     console.error('❌ Revalidation error:', error);
     return NextResponse.json({
       error: 'Internal Server Error',
-      message: error instanceof Error ? error.message : 'Failed to revalidate'
+      message: 'Failed to revalidate'
     }, { status: 500 });
   }
 }

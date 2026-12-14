@@ -34,6 +34,12 @@ export async function GET(req: NextRequest) {
 
     const webhooks = await prisma.webhook.findMany({
       where: { userId: decoded.userId },
+      select: {
+        id: true,
+        url: true,
+        events: true,
+        createdAt: true,
+      },
       orderBy: { createdAt: 'desc' },
     });
 

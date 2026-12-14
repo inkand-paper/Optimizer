@@ -1,6 +1,8 @@
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
 
+const isDev = process.env.NODE_ENV !== "production";
+
 const nextConfig: NextConfig = {
   // Required for ESM-only packages like p-queue
   transpilePackages: ["p-queue", "p-limit", "eventemitter3", "p-timeout"],
@@ -64,7 +66,9 @@ const nextConfig: NextConfig = {
               //   when upgrading to Next.js App Router middleware nonce injection:
               //   https://nextjs.org/docs/app/building-your-application/configuring/content-security-policy
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' https://vercel.live",
+              isDev
+                ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://vercel.live"
+                : "script-src 'self' 'unsafe-inline' https://vercel.live",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "img-src 'self' data: https: blob:",
               "font-src 'self' data: https://fonts.gstatic.com",

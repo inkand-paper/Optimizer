@@ -46,8 +46,10 @@ model User {
   image        String?
   emailVerified DateTime?
   verificationToken String? @unique
+  verificationTokenExpiry DateTime?
   resetToken        String? @unique
   resetTokenExpiry  DateTime?
+  tokenVersion      Int      @default(0)
   githubAccessToken String? //For code review Github connect (separate from login)
   githubUserName String?
   lemonSqueezyId String? // Added for billing
@@ -326,5 +328,13 @@ model ZombieResource {
 
   @@index([userId])
   @@index([dismissed])
+}
+
+model ProcessedWebhookEvent {
+  id        String   @id
+  provider  String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }
 

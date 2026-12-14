@@ -3,11 +3,17 @@ import { performCheck } from '@/lib/monitoring';
 import { prisma } from '@/lib/prisma';
 import { getTokenFromRequest } from '@/lib/auth';
 import { PLAN_LIMITS, PlanType } from '@/lib/plans';
+import { validateSafeUrl } from '@/lib/ssrf';
 import { z } from 'zod';
 
 const createMonitorSchema = z.object({
-  name: z.string().min(1, "Name is required").max(100, "Name cannot exceed 100 characters"),
-  url: z.string().url("Must be a valid URL").max(2048, "URL cannot exceed 2048 characters")
+  name: z.string().trim().min(1, "Name is required").max(100, "Name cannot exceed 100 characters"),
+  url: z
+    .string()
+    .trim()
+    .url("Must be a valid URL")
+    .max(2048, "URL cannot exceed 2048 characters")
+    .refine((u) => /^https?:\/\//i.test(u), "Only HTTP and HTTPS URLs are allowed")
 });
 
 export async function GET(req: NextRequest) {
@@ -62,6 +68,18 @@ export async function POST(req: NextRequest) {
     }
 
     const { name, url } = parsedResult.data;
+
+    try {
+      await validateSafeUrl(url);
+    } catch (ssrfError) {
+      return NextResponse.json(
+        {
+          error: 'Bad Request',
+          message: ssrfError instanceof Error ? ssrfError.message : 'Invalid or unsafe monitor URL',
+        },
+        { status: 400 }
+      );
+    }
 
 
     // [MONETIZATION] Enforce Plan Limits

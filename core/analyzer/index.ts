@@ -1,6 +1,7 @@
 import { analyzeSeo, SeoMetrics } from './seo';
 import { analyzeSecurity, SecurityMetrics } from './security';
 import { analyzePerformance, PerformanceMetrics } from './performance';
+import { safeFetch } from '@/lib/ssrf';
 
 export interface FullAuditResult {
   url: string;
@@ -17,16 +18,18 @@ export async function runFullAudit(url: string): Promise<FullAuditResult> {
   const startTime = Date.now();
   
   try {
-    const response = await fetch(url, {
+    const response = await safeFetch(url, {
       headers: { 'User-Agent': 'NextOptimizerBot/2.0' },
-      next: { revalidate: 0 }
+      next: { revalidate: 0 },
+      timeoutMs: 10000,
     });
     
     if (!response.ok) {
       throw new Error(`HTTP Error ${response.status}: ${response.statusText}`);
     }
     
-    const html = await response.text();
+    const rawHtml = await response.text();
+    const html = rawHtml.slice(0, 2 * 1024 * 1024); // Cap HTML analysis at 2MB
     const loadTimeMs = Date.now() - startTime;
     const headers = response.headers;
 

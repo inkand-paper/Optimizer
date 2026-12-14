@@ -72,10 +72,12 @@ export function Button({
 ───────────────────────────────────────────── */
 export function Input({
   className,
+  ref,
   ...props
-}: React.InputHTMLAttributes<HTMLInputElement>) {
+}: React.ComponentPropsWithRef<"input">) {
   return (
     <input
+      ref={ref}
       className={cn("np-input", className)}
       {...props}
     />
@@ -87,12 +89,14 @@ export function Input({
 ───────────────────────────────────────────── */
 export function PasswordInput({
   className,
+  ref,
   ...props
-}: React.InputHTMLAttributes<HTMLInputElement>) {
+}: React.ComponentPropsWithRef<"input">) {
   const [show, setShow] = React.useState(false);
   return (
     <div className="relative">
       <Input
+        ref={ref}
         type={show ? "text" : "password"}
         className={cn("pr-11", className)}
         {...props}

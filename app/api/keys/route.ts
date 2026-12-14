@@ -52,14 +52,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden', message: `Your role is ${dbUser?.role || 'UNKNOWN'}. Only developers can generate API keys.` }, { status: 403 });
     }
 
-    // [MONETIZATION] Enforce API Access Limit
+    // [MONETIZATION] Enforce API Access Limit & Per-Plan Key Quota
     if (dbUser.role !== 'ADMIN') {
       const userPlan = (dbUser.plan || 'FREE') as PlanType;
-      const canGenerateKeys = PLAN_LIMITS[userPlan].allowApiKeys;
-      if (!canGenerateKeys) {
+      const limits = PLAN_LIMITS[userPlan];
+      if (!limits.allowApiKeys) {
         return NextResponse.json({ 
           error: 'Forbidden', 
           message: 'API Access is a Pro tier feature. Please upgrade your plan to generate machine keys.' 
+        }, { status: 403 });
+      }
+      const existingCount = await prisma.apiKey.count({ where: { userId: decoded.userId } });
+      if (existingCount >= limits.apiKeys) {
+        return NextResponse.json({
+          error: 'Limit Reached',
+          message: `Your ${userPlan} plan is limited to ${limits.apiKeys} API keys.`
         }, { status: 403 });
       }
     }

@@ -1,7 +1,7 @@
 import { prisma } from './prisma';
 import { dispatchWebhook } from './webhooks';
 import { sendUptimeAlert } from './mail';
-import { validateSafeUrl } from './ssrf';
+import { validateSafeUrl, safeFetch } from './ssrf';
 
 /**
  * [SaaS INFRA] - Health Checker
@@ -15,13 +15,12 @@ export async function performCheck(monitorId: string, url: string) {
 
   // 1. Perform the actual network probe (Isolated from DB)
   try {
-    const safeUrl = await validateSafeUrl(url);
-    const response = await fetch(safeUrl, {
+    await validateSafeUrl(url);
+    const response = await safeFetch(url, {
       method: 'GET',
       headers: { 'User-Agent': 'NextOptimizerMonitor/1.0' },
       cache: 'no-store',
-      // [PRODUCTION] Add a timeout to the fetch itself
-      signal: AbortSignal.timeout(8000), // 8s — leaves headroom for DB writes within Vercel function limits
+      timeoutMs: 8000,
     });
 
     latency = Date.now() - startTime;

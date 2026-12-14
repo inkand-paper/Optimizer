@@ -1,34 +1,18 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { performCheck } from '@/lib/monitoring';
 import { PLAN_LIMITS } from '@/lib/plans';
+import { verifyCronAuth } from '@/lib/cron-auth';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60; // Allow more time for checking multiple URLs
 
 const BATCH_SIZE = 10; // 10 concurrent checks — prevents timeout cascade when each probe takes up to 8s
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   try {
-    // [PRODUCTION SECURE] Enforce Cron Secret or valid API key to prevent unauthorized DoS
-    const authHeader = request.headers.get('authorization');
-    const token = authHeader?.replace('Bearer ', '').trim();
-    let isAuthorized = false;
-
-    if (token) {
-      if (process.env.CRON_SECRET && token === process.env.CRON_SECRET) {
-        isAuthorized = true;
-      } else {
-        const crypto = await import('crypto');
-        const keyHash = crypto.createHash('sha256').update(token).digest('hex');
-        const dbKey = await prisma.apiKey.findUnique({ where: { keyHash } });
-        if (dbKey) {
-          isAuthorized = true;
-        }
-      }
-    }
-
-    if (!isAuthorized) {
+    // [PRODUCTION SECURE] Strictly enforce CRON_SECRET with constant-time compare
+    if (!verifyCronAuth(request)) {
       return new Response('Unauthorized', { status: 401 });
     }
 

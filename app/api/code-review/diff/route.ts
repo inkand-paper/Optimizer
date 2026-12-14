@@ -66,8 +66,14 @@ export async function GET(req: NextRequest) {
     });
 
     if (!review) return NextResponse.json({ error: 'Review not found' }, { status: 404 });
-    if (review.userId !== token.userId && token.role !== 'ADMIN') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (review.userId !== token.userId) {
+      const dbUser = await prisma.user.findUnique({
+        where: { id: token.userId },
+        select: { role: true },
+      });
+      if (dbUser?.role !== 'ADMIN') {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
     }
     if (!review.previousReviewId) {
       return NextResponse.json({ hasDiff: false, reason: 'No previous audit found for this repository.' });

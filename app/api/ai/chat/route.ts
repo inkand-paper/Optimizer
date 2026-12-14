@@ -249,6 +249,7 @@ async function runGemini(
       const model = genAI.getGenerativeModel({
         model: modelName,
         systemInstruction: SYSTEM_PROMPT,
+        generationConfig: { maxOutputTokens: 1024 },
       });
       // Try chat first
       try {
@@ -291,8 +292,31 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { message, history } = await req.json();
-    const safeHistory: { role: string; content: string }[] = history || [];
+    const rawBody = await req.json();
+    const { z } = await import('zod');
+    const chatSchema = z.object({
+      message: z.string().trim().min(1, 'Message is required').max(2000, 'Message too long'),
+      history: z
+        .array(
+          z.object({
+            role: z.enum(['user', 'assistant']),
+            content: z.string().max(2000),
+          })
+        )
+        .max(10)
+        .optional()
+        .default([]),
+    });
+
+    const parsed = chatSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { content: parsed.error.issues[0]?.message || 'Invalid chat message.' },
+        { status: 400 }
+      );
+    }
+
+    const { message, history: safeHistory } = parsed.data;
 
     // TIER 1: Groq GPT-OSS-120B (Primary)
     if (process.env.GROQ_API_KEY) {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { comparePasswords, signJwt } from '@/lib/auth';
 import { loginSchema } from '@/lib/validations';
@@ -8,12 +9,16 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { dispatchSecurityAlert, SECURITY_THRESHOLDS } from '@/lib/security-monitor';
 import { logActivity } from '@/lib/logger';
 
+// Pre-computed dummy bcrypt hash for constant-time missing-user/OAuth-only comparison
+const DUMMY_PASSWORD_HASH = '$2b$10$CwTycUXWue0Thq9StjUM0uJ8uW7B4tE6Q3tI4hW5xJ1yZ2uQ3vW4K';
+
 export async function POST(req: NextRequest) {
   try {
     // 1. Rate Limiting Protection (Max 5 attempts per minute per IP)
-    // Use last IP from x-forwarded-for to resist spoofing via prepended IPs
-    const forwarded = req.headers.get('x-forwarded-for') ?? '';
-    const ip = forwarded.split(',').pop()?.trim() || '127.0.0.1';
+    const ip =
+      req.headers.get('x-real-ip') ||
+      req.headers.get('x-forwarded-for')?.split(',').pop()?.trim() ||
+      '127.0.0.1';
     const rateLimit = await checkRateLimit(`login_${ip}`, { maxRequests: 5, windowMs: 60000 });
     
     if (!rateLimit.success) {
@@ -31,51 +36,36 @@ export async function POST(req: NextRequest) {
       where: { email: parsedData.email }
     });
     
-    if (!user) {
-      return NextResponse.json(
-        { error: 'Unauthorized', message: 'Invalid credentials' },
-        { status: 401 }
-      );
-    }
-    
-    // Verify password
-    if (!user.passwordHash) {
-      return NextResponse.json(
-        { error: 'Unauthorized', message: 'This account uses social login. Please sign in with Google or GitHub.' },
-        { status: 401 }
-      );
-    }
+    // Constant-time password verification to prevent user/OAuth-only enumeration
+    const hashToCompare = user?.passwordHash || DUMMY_PASSWORD_HASH;
+    const isPasswordValid = await comparePasswords(parsedData.password, hashToCompare);
 
-    const isPasswordValid = await comparePasswords(parsedData.password, user.passwordHash);
-    
-    if (!isPasswordValid) {
-      // [SECURITY] Track failed attempts and detect brute force
-      await logActivity({
-        userId: user.id,
-        type: 'AUTH',
-        action: 'FAILED_LOGIN',
-        status: 'FAILURE',
-        details: { ip, reason: 'invalid_password' }
-      });
-
-      const failureCount = await prisma.activityLog.count({
-        where: {
+    if (!user || !user.passwordHash || !isPasswordValid) {
+      if (user) {
+        await logActivity({
+          userId: user.id,
+          type: 'AUTH',
           action: 'FAILED_LOGIN',
-          details: {
-            path: ['ip'],
-            equals: ip
-          },
-          createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) }
-        }
-      });
-
-      if (failureCount >= SECURITY_THRESHOLDS.FAILED_LOGINS_PER_HOUR) {
-        await dispatchSecurityAlert({
-          type: 'BRUTE_FORCE_DETECTED',
-          severity: 'high',
-          message: `Multiple failed logins detected from IP: ${ip}`,
-          metadata: { ip, attempts: failureCount, target: parsedData.email }
+          status: 'FAILURE',
+          details: { ip, reason: user.passwordHash ? 'invalid_password' : 'oauth_only_account' }
         });
+
+        const failureCount = await prisma.activityLog.count({
+          where: {
+            action: 'FAILED_LOGIN',
+            details: { path: ['ip'], equals: ip },
+            createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) }
+          }
+        });
+
+        if (failureCount >= SECURITY_THRESHOLDS.FAILED_LOGINS_PER_HOUR) {
+          await dispatchSecurityAlert({
+            type: 'BRUTE_FORCE_DETECTED',
+            severity: 'high',
+            message: `Multiple failed logins detected from IP: ${ip}`,
+            metadata: { ip, attempts: failureCount, target: parsedData.email }
+          });
+        }
       }
 
       return NextResponse.json(
@@ -84,7 +74,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 3. Email Verification Check
+    // 3. Email Verification Check (only after password is confirmed)
     if (!user.emailVerified) {
       return NextResponse.json(
         { 
@@ -97,8 +87,14 @@ export async function POST(req: NextRequest) {
     
     // [MFA] Check if Multi-Factor Authentication is enabled
     if (user.twoFactorEnabled) {
-      // Generate a temporary short-lived challenge token (valid for 5 mins)
-      const mfaToken = signJwt({ userId: user.id, mfaChallenge: true }, '5m');
+      const mfaToken = signJwt(
+        {
+          userId: user.id,
+          mfaChallenge: true,
+          jti: crypto.randomBytes(16).toString('hex'),
+        },
+        '5m'
+      );
       
       return NextResponse.json({
         mfaRequired: true,
@@ -107,16 +103,20 @@ export async function POST(req: NextRequest) {
       });
     }
     
-    // Generate permanent JWT
-    const token = signJwt({ userId: user.id, email: user.email, role: user.role });
+    // Generate permanent JWT bound to current tokenVersion
+    const token = signJwt({
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+      tokenVersion: user.tokenVersion,
+    });
     
     // 2. Secure HttpOnly Cookie (Enterprise standard)
     const cookieStore = await cookies();
     cookieStore.set('token', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
-
+      sameSite: 'lax',
       maxAge: 30 * 24 * 60 * 60, // 30 days
       path: '/'
     });
@@ -134,7 +134,11 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Validation Error', message: error.issues },
+        {
+          error: 'Validation Error',
+          message: error.issues[0]?.message || 'Invalid email or password format.',
+          issues: error.issues,
+        },
         { status: 400 }
       );
     }

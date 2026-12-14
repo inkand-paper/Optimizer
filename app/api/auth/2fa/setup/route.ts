@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
 
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
-      select: { email: true, name: true, twoFactorEnabled: true }
+      select: { email: true, name: true, twoFactorEnabled: true, twoFactorSecret: true }
     });
 
     if (!user) {
@@ -22,6 +22,18 @@ export async function POST(req: NextRequest) {
 
     if (user.twoFactorEnabled) {
       return NextResponse.json({ error: "2FA is already enabled" }, { status: 400 });
+    }
+
+    // Reuse pending secret if already generated so a duplicate click doesn't invalidate the user's QR scan
+    if (user.twoFactorSecret) {
+      const otpauthUrl = speakeasy.otpauthURL({
+        secret: user.twoFactorSecret,
+        label: `NexPulse (${user.email})`,
+        issuer: "NexPulse",
+        encoding: "base32",
+      });
+      const qrCodeUrl = await qrcode.toDataURL(otpauthUrl);
+      return NextResponse.json({ qrCodeUrl, secret: user.twoFactorSecret });
     }
 
     // Generate secret and TOTP URL using speakeasy
