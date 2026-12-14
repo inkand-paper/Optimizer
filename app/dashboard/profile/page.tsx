@@ -105,7 +105,7 @@ export default function ProfilePage() {
         setMessage({ type: "error", text: data.message || "Failed to update." });
       }
     } catch {
-      setMessage({ type: "error", text: "Network anomaly detected." });
+      setMessage({ type: "error", text: "Network error while saving settings." });
     } finally {
       setSaving(false);
     }
@@ -232,7 +232,7 @@ export default function ProfilePage() {
               {profileUser.plan === "BUSINESS" ? (
                 <div className="space-y-4 relative z-10">
                   <p className="text-[13px] text-muted-foreground leading-relaxed">
-                    You have achieved the <span className="text-foreground font-bold">OPERATIONAL PEAK</span>. Your account is authorized for maximum infrastructure throughput.
+                    Business plan active. All monitors, audits, and API endpoints are unlocked.
                   </p>
                   <div className="p-3 bg-primary text-primary-foreground/10 rounded-ui border border-border flex items-center gap-2">
                     <div className="h-1.5 w-1.5 rounded-full bg-primary text-primary-foreground animate-pulse" />
@@ -506,7 +506,7 @@ export default function ProfilePage() {
                               setMessage({ type: "error", text: data.error || "MFA Setup failed." });
                             }
                           } catch {
-                            setMessage({ type: "error", text: "Security anomaly detected." });
+                            setMessage({ type: "error", text: "Could not initialize 2FA setup." });
                           } finally {
                             setSaving(false);
                           }
@@ -553,7 +553,7 @@ export default function ProfilePage() {
                                   body: JSON.stringify({ code: mfaCode }),
                                 });
                                 if (res.ok) {
-                                  setMessage({ type: "success", text: "MFA active. Security level: Maximum." });
+                                  setMessage({ type: "success", text: "Two-factor authentication enabled." });
                                   setMfaSetup({ isOpen: false, qrCode: "", secret: "" });
                                   if (user) {
                                     const updated = { ...user, twoFactorEnabled: true };

@@ -53,14 +53,14 @@ function ResetPasswordForm() {
   }
 
   return (
-    <AuthSplitLayout headline="Zero-trust credential updates with session invalidation.">
+    <AuthSplitLayout headline="Choose a new password">
       <div className="space-y-6">
         <div className="space-y-1.5">
           <h1 className="text-xl font-semibold tracking-tight text-foreground">
-            Set New Password
+            Set new password
           </h1>
           <p className="text-[13px] text-muted-foreground">
-            Choose a strong password with at least 12 characters to secure your account.
+            Minimum 12 characters with uppercase, lowercase, and a number or symbol.
           </p>
         </div>
 

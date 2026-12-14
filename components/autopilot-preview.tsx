@@ -96,7 +96,7 @@ export function AutopilotPreview() {
         }),
       });
       if (res.ok) {
-        setActionStatus("Simulated Telemetry Anomaly Detected!");
+        setActionStatus("Sample incident created.");
         fetchIncidents();
         setTimeout(() => setActionStatus(null), 4000);
       }

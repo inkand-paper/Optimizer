@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 
 import { InfrastructureProvider } from "@/components/infrastructure-provider";
 import { PulseAI } from "@/components/pulse-ai";
+import { SeasonalAmbiance } from "@/components/seasonal-ambiance";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -22,11 +23,11 @@ export const metadata: Metadata = {
   ),
   title: "NexPulse",
   description:
-    "The unified observability and resilience console for modern web infrastructure. Real-time synthetic monitors, instant edge cache revalidation, automated incident runbooks, and pre-merge code security audits.",
+    "Endpoint uptime monitoring, on-demand edge cache invalidation, incident runbooks, and pre-merge code security audits.",
   alternates: { canonical: "/" },
   openGraph: {
-    title: "NexPulse | Infrastructure Observability & Resilience Console",
-    description: "Real-time synthetic monitors, instant edge cache revalidation, automated incident runbooks, and pre-merge code security audits across modern frameworks.",
+    title: "NexPulse | Endpoint Monitoring & Code Audits",
+    description: "Endpoint uptime monitoring, on-demand edge cache invalidation, incident runbooks, and pre-merge code security audits.",
     url: "/",
     siteName: "NexPulse",
     locale: "en_US",
@@ -54,6 +55,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <InfrastructureProvider />
+          <SeasonalAmbiance />
           {children}
           <PulseAI />
         </ThemeProvider>

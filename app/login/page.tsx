@@ -208,17 +208,17 @@ function LoginForm() {
   }
 
   return (
-    <AuthSplitLayout headline="Continuous endpoint observability & architectural guard.">
+    <AuthSplitLayout headline="Monitor endpoints, purge cache tags, and audit pull requests.">
       <div className="space-y-6">
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <h1 className="text-xl font-semibold tracking-tight text-foreground">
-            {mfaRequired ? "Two-Factor Verification" : "Sign in to NexPulse"}
+            {mfaRequired ? "Two-factor verification" : "Sign in"}
           </h1>
-          <p className="text-[13px] text-muted-foreground">
-            {mfaRequired
-              ? "Enter the 6-digit authenticator code from your device."
-              : "Enter your credentials to access your infrastructure console."}
-          </p>
+          {mfaRequired && (
+            <p className="text-[13px] text-muted-foreground">
+              Enter the 6-digit code from your authenticator app.
+            </p>
+          )}
         </div>
 
         {oauthError && (

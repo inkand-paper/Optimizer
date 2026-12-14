@@ -98,7 +98,7 @@ export function FinOpsPreview({ mode = "cost" }: FinOpsPreviewProps) {
                   <span className="bg-muted text-foreground text-[10px] font-mono px-2 py-0.5 rounded border border-border">Beta</span>
                 </div>
                 <p className="text-[12px] text-muted-foreground mt-0.5">
-                  Real-time cloud provider spend breakdown, PR cost prediction, and savings forecast.
+                  Cloud provider spend breakdown, PR cost impact, and savings forecast.
                 </p>
               </div>
             </div>

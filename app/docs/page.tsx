@@ -116,18 +116,13 @@ export default function DocsPage() {
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
 
-      <main className="flex-1 max-w-6xl mx-auto px-4 py-16 md:py-20 w-full">
-        {/* Header */}
-        <div className="mb-12">
-          <div className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground mb-3">
-            <Book className="h-3.5 w-3.5 text-foreground" />
-            Documentation & guides
-          </div>
-          <h1 className="text-3xl md:text-5xl font-bold tracking-tight mb-3">
-            NexPulse documentation
+      <main className="flex-1 max-w-6xl mx-auto px-4 py-12 md:py-16 w-full">
+        <div className="mb-10">
+          <h1 className="text-3xl md:text-4xl font-bold tracking-tight mb-2">
+            Documentation
           </h1>
-          <p className="text-sm md:text-base text-muted-foreground max-w-xl leading-relaxed">
-            Architecture guides, endpoint specifications, and integration references for full-stack monitoring and optimization.
+          <p className="text-sm text-muted-foreground max-w-xl leading-relaxed">
+            Setup guides, HTTP API endpoints, and webhook verification references.
           </p>
         </div>
 
